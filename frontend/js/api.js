@@ -1,4 +1,4 @@
-const STORAGE_API_KEY = "https://script.google.com/macros/s/AKfycbxOLzXyh3lJ7-97gLIn_U4trp_kgNDKC2hvdr9nAXppbQ16_426shrkTC4TjFVaWHi-/exec";
+const STORAGE_API_KEY = "https://script.google.com/macros/s/AKfycbyIf2qn2HQNlBFx_vRxC5dTJt0MYsitZj3DLMZODCPhF4lS2ip1wq-T3ILjwLn5Zbnw/exec";
 
 function obterUrlApi() {
   return localStorage.getItem(STORAGE_API_KEY) || "";

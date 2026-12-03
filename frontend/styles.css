@@ -68,6 +68,11 @@ body {
 .main-grid {
   display: grid;
   gap: 16px;
+  min-width: 0;
+}
+
+.comparison-section {
+  min-width: 0;
 }
 
 .panel,
@@ -146,14 +151,20 @@ body {
 }
 
 .compare-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
   gap: 14px;
   align-items: start;
+  padding-bottom: 12px;
+  scroll-snap-type: x proximity;
 }
 
 .responsavel-card {
+  flex: 0 0 min(340px, calc(100vw - 48px));
   overflow: hidden;
+  scroll-snap-align: start;
 }
 
 .responsavel-card-header {
@@ -173,6 +184,20 @@ body {
   flex: 0 0 auto;
   justify-content: flex-end;
   gap: 6px;
+}
+
+.responsavel-calculo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px 0;
+  cursor: pointer;
+}
+
+.responsavel-calculo input {
+  width: 16px;
+  min-height: 16px;
+  margin: 0;
 }
 
 .btn {
@@ -268,6 +293,10 @@ summary {
   max-height: 260px;
   margin-top: 8px;
   overflow: auto;
+}
+
+.patronal-itens {
+  margin-top: 10px;
 }
 
 table {
@@ -443,7 +472,4 @@ select {
     grid-template-columns: 1fr;
   }
 
-  .compare-grid {
-    grid-template-columns: 1fr;
-  }
 }

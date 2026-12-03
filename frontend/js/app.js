@@ -2,6 +2,7 @@ const estadoApp = {
   dataset: null,
   origem: "seed",
   responsaveisExcluidos: [],
+  responsaveisForaDoCalculo: new Set(),
   lancamentosPendentes: new Map(),
   excecoesPendentes: [],
   coparticipacoesPendentes: [],
@@ -87,7 +88,7 @@ function criarResumoCard(rotulo, valor, destaque = false) {
 function renderizarResumo(sim) {
   const container = document.getElementById("sharedSummary");
   container.replaceChildren(
-    criarResumoCard("Saldo livre de todos os responsáveis", sim.compartilhado.saldoLivreCompartilhado, true),
+    criarResumoCard("Saldo livre dos responsáveis selecionados", sim.compartilhado.saldoLivreCompartilhado, true),
     criarResumoCard("Despesas compartilhadas", sim.compartilhado.totalDescontoCasa),
     criarResumoCard("Sobra mensal", sim.compartilhado.sobraMensal, true),
     criarResumoCard(`Projeção em ${estadoApp.mesesProjecao} meses`, sim.compartilhado.sobraProjetada)
@@ -162,6 +163,21 @@ function renderizarItensResponsavel(tbody, itens) {
   });
 }
 
+function opcoesCalculo() {
+  const responsaveis = new Set(
+    (estadoApp.dataset["Database-Finance"] || [])
+      .map(registro => registro.Responsavel)
+      .filter(responsavel => responsavel && responsavel !== "COMPARTILHADO")
+  );
+  return {
+    diasUteis: estadoApp.diasUteis,
+    mesesProjecao: estadoApp.mesesProjecao,
+    responsaveisIncluidos: [...responsaveis].filter(
+      responsavel => !estadoApp.responsaveisForaDoCalculo.has(responsavel)
+    )
+  };
+}
+
 function renderizarFormularioResponsavel(form, responsavel) {
   renderizarFormularioDinamico(
     form,
@@ -173,6 +189,7 @@ function renderizarFormularioResponsavel(form, responsavel) {
 }
 
 function removerResponsavelLocal(responsavel) {
+  estadoApp.responsaveisForaDoCalculo.delete(responsavel);
   estadoApp.dataset["Database-Finance"] = estadoApp.dataset["Database-Finance"]
     .filter(registro => registro.Responsavel !== responsavel);
   estadoApp.dataset["Calendario-Excecoes"] = estadoApp.dataset["Calendario-Excecoes"]
@@ -227,7 +244,23 @@ function criarCardResponsavel(responsavel, dados, template, index) {
       card.querySelector(".responsavel-totais").append(criarMetricCard(titulo, valor));
     });
 
-  renderizarItensResponsavel(card.querySelector(".responsavel-itens-body"), dados.itens || []);
+  const itens = dados.itens || [];
+  renderizarItensResponsavel(
+    card.querySelector(".responsavel-itens-body"),
+    itens.filter(item => !String(item.Categoria || "").startsWith("Patronal"))
+  );
+  renderizarItensResponsavel(
+    card.querySelector(".patronal-itens-body"),
+    itens.filter(item => String(item.Categoria || "").startsWith("Patronal"))
+  );
+  const incluirNoCalculo = card.querySelector(".responsavel-incluir");
+  incluirNoCalculo.checked = !estadoApp.responsaveisForaDoCalculo.has(responsavel);
+  incluirNoCalculo.setAttribute("aria-label", `Incluir ${responsavel} no cálculo geral`);
+  incluirNoCalculo.addEventListener("change", () => {
+    if (incluirNoCalculo.checked) estadoApp.responsaveisForaDoCalculo.delete(responsavel);
+    else estadoApp.responsaveisForaDoCalculo.add(responsavel);
+    renderizarSimulacao();
+  });
   editor.hidden = !editing;
   renderizarFormularioResponsavel(form, responsavel);
 
@@ -247,7 +280,7 @@ function criarCardResponsavel(responsavel, dados, template, index) {
   deleteButton.setAttribute("aria-label", `Excluir ${responsavel}`);
   deleteButton.addEventListener("click", () => excluirResponsavel(responsavel));
 
-  card.querySelector(".responsavel-itens").open = false;
+  card.querySelector(".responsavel-itens").open = true;
   card.dataset.cardIndex = String(index);
   return card;
 }
@@ -268,10 +301,7 @@ function renderizarComparativo(sim) {
 }
 
 function atualizarMeta(simAtual) {
-  const sim = simAtual || calcularSimulacaoFront(estadoApp.dataset, {
-    diasUteis: estadoApp.diasUteis,
-    mesesProjecao: estadoApp.mesesProjecao
-  });
+  const sim = simAtual || calcularSimulacaoFront(estadoApp.dataset, opcoesCalculo());
   const box = document.getElementById("resultadoMetaBox");
   const sobra = sim.compartilhado.sobraMensal;
 
@@ -367,8 +397,7 @@ function renderizarSimulacao() {
   if (!estadoApp.dataset) return;
 
   const sim = calcularSimulacaoFront(estadoApp.dataset, {
-    diasUteis: estadoApp.diasUteis,
-    mesesProjecao: estadoApp.mesesProjecao
+    ...opcoesCalculo()
   });
 
   renderizarResumo(sim);

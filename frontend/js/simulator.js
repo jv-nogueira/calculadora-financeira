@@ -76,6 +76,7 @@ function calcularSimulacaoFront(dataset, opts = {}) {
   const responsaveis = Array.from(
     new Set(database.map(r => r.Responsavel).filter(r => r && r !== "COMPARTILHADO"))
   );
+  const responsaveisIncluidos = new Set(opts.responsaveisIncluidos || responsaveis);
 
   const individuais = {};
 
@@ -188,7 +189,10 @@ function calcularSimulacaoFront(dataset, opts = {}) {
   totalDescontoCasa = Number(totalDescontoCasa.toFixed(2));
 
   const saldoLivreCompartilhado = Number(
-    responsaveis.reduce((acc, r) => acc + (individuais[r]?.totais["Saldo livre"] || 0), 0).toFixed(2)
+    responsaveis
+      .filter(r => responsaveisIncluidos.has(r))
+      .reduce((acc, r) => acc + (individuais[r]?.totais["Saldo livre"] || 0), 0)
+      .toFixed(2)
   );
   const sobraMensal = Number((saldoLivreCompartilhado + totalDescontoCasa).toFixed(2));
   const sobraProjetada = Number((sobraMensal * mesesProjecao).toFixed(2));

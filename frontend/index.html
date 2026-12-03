@@ -23,11 +23,22 @@
   <main class="container main-grid">
     <p id="statusBanner" class="status-banner" role="status">Carregando dados...</p>
 
+    <section class="comparison-section" aria-labelledby="comparisonTitle">
+      <div class="section-heading">
+        <div>
+          <h2 id="comparisonTitle">Responsáveis</h2>
+          <p>Desmarque um responsável para zerar sua contribuição no cálculo geral. Use o lápis para editar.</p>
+        </div>
+      </div>
+      <div id="responsaveisContainer" class="compare-grid"></div>
+      <p id="emptyState" class="empty-state" hidden>Nenhum responsável ativo encontrado na planilha.</p>
+    </section>
+
     <section class="panel summary-panel" aria-labelledby="summaryTitle">
       <div class="section-heading">
         <div>
           <h2 id="summaryTitle">Resumo compartilhado</h2>
-          <p>O saldo livre soma os valores de todos os cards ativos.</p>
+          <p>O saldo livre soma os valores dos responsáveis selecionados.</p>
         </div>
       </div>
       <div id="sharedSummary" class="summary-grid"></div>
@@ -38,17 +49,6 @@
         </label>
         <div id="resultadoMetaBox" class="meta-box">Informe uma meta para estimar quando ela será atingida.</div>
       </div>
-    </section>
-
-    <section class="comparison-section" aria-labelledby="comparisonTitle">
-      <div class="section-heading">
-        <div>
-          <h2 id="comparisonTitle">Responsáveis</h2>
-          <p>Use o lápis para editar. Exclusões só são aplicadas à planilha ao salvar.</p>
-        </div>
-      </div>
-      <div id="responsaveisContainer" class="compare-grid"></div>
-      <p id="emptyState" class="empty-state" hidden>Nenhum responsável ativo encontrado na planilha.</p>
     </section>
 
     <details class="panel collapsible-panel">
@@ -108,6 +108,10 @@
           <button type="button" class="btn btn-icon btn-excluir" title="Excluir responsável">×</button>
         </div>
       </header>
+      <label class="responsavel-calculo">
+        <input type="checkbox" class="responsavel-incluir" checked />
+        Incluir no cálculo geral
+      </label>
       <div class="responsavel-totais"></div>
       <details class="responsavel-itens">
         <summary>Ver lançamentos</summary>
@@ -117,6 +121,15 @@
             <tbody class="responsavel-itens-body"></tbody>
           </table>
         </div>
+        <details class="patronal-itens">
+          <summary>Lançamentos Patronal</summary>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Categoria</th><th>Descrição</th><th>Calculado</th></tr></thead>
+              <tbody class="patronal-itens-body"></tbody>
+            </table>
+          </div>
+        </details>
       </details>
       <section class="card-editor" hidden>
         <h4>Editar dados deste responsável</h4>

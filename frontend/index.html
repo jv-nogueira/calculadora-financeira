@@ -3,107 +3,127 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Simulador Financeiro — Google Sheets + GitHub Pages</title>
+  <title>Comparativo Financeiro</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-content">
       <div>
-        <h1>Simulador Financeiro</h1>
-        <p class="subtitle">Configurado via Google Sheets · Back-end Google Apps Script · Front-end GitHub Pages</p>
+        <h1>Comparativo Financeiro</h1>
+        <p class="subtitle">Compare os saldos e custos de todos os responsáveis</p>
       </div>
-      <div class="api-bar">
-        <input id="apiUrlInput" type="url" placeholder="URL do Web App do Apps Script (opcional)" />
-        <button id="btnConectarApi" type="button" class="btn btn-secondary">Conectar Planilha</button>
-        <button id="btnUsarSeed" type="button" class="btn btn-ghost">Usar Dados Locais</button>
+      <div class="toolbar">
+        <button id="btnAtualizar" type="button" class="btn btn-secondary">Atualizar planilha</button>
+        <button id="btnSalvar" type="button" class="btn btn-primary" disabled>Salvar alterações <span id="pendingCount"></span></button>
       </div>
     </div>
   </header>
 
   <main class="container main-grid">
-    <section class="panel controls-panel">
-      <h2>Parâmetros e Simulação</h2>
-      <div class="controls-row">
-        <label>
-          Responsável
-          <select id="responsavelSelect"></select>
-        </label>
-        <label>
-          Dias úteis no mês
-          <input id="diasUteisInput" type="number" min="1" max="31" value="22" />
-        </label>
-        <label>
-          Meses de projeção
-          <input id="mesesProjecaoInput" type="number" min="1" max="120" value="12" />
-        </label>
-      </div>
+    <p id="statusBanner" class="status-banner" role="status">Carregando dados...</p>
 
+    <section class="panel summary-panel" aria-labelledby="summaryTitle">
+      <div class="section-heading">
+        <div>
+          <h2 id="summaryTitle">Resumo compartilhado</h2>
+          <p>O saldo livre soma os valores de todos os cards ativos.</p>
+        </div>
+      </div>
+      <div id="sharedSummary" class="summary-grid"></div>
       <div class="simulador-meta">
         <label>
-          Meta / Objetivo (R$)
+          Meta / objetivo (R$)
           <input id="metaValorInput" type="number" step="50" min="0" placeholder="Ex.: 15000" />
         </label>
-        <div id="resultadoMetaBox" class="meta-box">
-          Informe uma meta para estimar em quantos meses você atinge com a sobra compartilhada.
+        <div id="resultadoMetaBox" class="meta-box">Informe uma meta para estimar quando ela será atingida.</div>
+      </div>
+    </section>
+
+    <section class="comparison-section" aria-labelledby="comparisonTitle">
+      <div class="section-heading">
+        <div>
+          <h2 id="comparisonTitle">Responsáveis</h2>
+          <p>Use o lápis para editar. Exclusões só são aplicadas à planilha ao salvar.</p>
         </div>
       </div>
-
-      <div id="statusBanner" class="status-banner">Carregando dados locais (seed.json)...</div>
+      <div id="responsaveisContainer" class="compare-grid"></div>
+      <p id="emptyState" class="empty-state" hidden>Nenhum responsável ativo encontrado na planilha.</p>
     </section>
 
-    <section class="panel form-panel">
-      <div class="panel-header">
-        <h2>Formulário Dinâmico (Config-Form)</h2>
-        <span id="responsavelBadge" class="badge">João Vitor</span>
+    <details class="panel collapsible-panel">
+      <summary>Parâmetros e conexão</summary>
+      <div class="collapsible-content">
+        <div class="controls-row">
+          <label>
+            Dias úteis no mês
+            <input id="diasUteisInput" type="number" min="1" max="31" value="22" />
+          </label>
+          <label>
+            Meses de projeção
+            <input id="mesesProjecaoInput" type="number" min="1" max="120" value="12" />
+          </label>
+        </div>
+        <div class="api-bar">
+          <label class="api-url-label">
+            URL do Web App do Apps Script
+            <input id="apiUrlInput" type="url" placeholder="Cole a URL do Web App" />
+          </label>
+          <button id="btnConectarApi" type="button" class="btn btn-secondary">Conectar planilha</button>
+          <button id="btnUsarSeed" type="button" class="btn btn-ghost">Usar dados de demonstração</button>
+        </div>
       </div>
-      <form id="dynamicForm" class="dynamic-form"></form>
-    </section>
+    </details>
 
-    <section class="panel results-panel">
-      <h2>Totais Individuais e Compartilhados</h2>
-      <div id="totaisContainer" class="cards-grid"></div>
-
-      <h3>Detalhamento de Itens do Responsável</h3>
-      <div class="table-wrap">
-        <table id="itensTabela">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Categoria</th>
-              <th>Descrição</th>
-              <th>Valor Calculado</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="panel extras-panel">
-      <h2>Calendário de Exceções e Coparticipação</h2>
-
-      <div class="extras-grid">
-        <div>
-          <h3>Nova Exceção de Calendário</h3>
+    <details class="panel collapsible-panel">
+      <summary>Calendário de exceções e coparticipação</summary>
+      <div class="collapsible-content extras-grid">
+        <section>
+          <h3>Nova exceção de calendário</h3>
           <form id="calendarioForm" class="sub-form"></form>
           <div id="calendarioLista" class="lista-compacta"></div>
-        </div>
-
-        <div>
-          <h3>Nova Coparticipação</h3>
+        </section>
+        <section>
+          <h3>Nova coparticipação</h3>
           <form id="coparticipacaoForm" class="sub-form">
+            <label>Responsável <select name="Responsavel" required></select></label>
             <label>Data <input type="date" name="Data" required /></label>
-            <label>Valor Total Consulta (R$) <input type="number" step="0.01" name="Valor-Total-Consulta" required /></label>
-            <label>Percentual Coparticipação (%) <input type="number" step="0.1" name="Percentual-Coparticipacao" value="30" required /></label>
+            <label>Valor total da consulta (R$) <input type="number" step="0.01" name="Valor-Total-Consulta" required /></label>
+            <label>Percentual de coparticipação (%) <input type="number" step="0.1" name="Percentual-Coparticipacao" value="30" required /></label>
             <label>Observação <input type="text" name="Observacao" placeholder="Ex.: Consulta médica" /></label>
-            <button type="submit" class="btn btn-primary">Adicionar Coparticipação</button>
+            <button type="submit" class="btn btn-secondary">Adicionar à lista de alterações</button>
           </form>
           <div id="coparticipacaoLista" class="lista-compacta"></div>
-        </div>
+        </section>
       </div>
-    </section>
+    </details>
   </main>
+
+  <template id="responsavelTemplate">
+    <article class="responsavel-card">
+      <header class="responsavel-card-header">
+        <h3 class="responsavel-name"></h3>
+        <div class="card-actions">
+          <button type="button" class="btn btn-icon btn-editar" aria-expanded="false" title="Editar responsável">✎</button>
+          <button type="button" class="btn btn-icon btn-excluir" title="Excluir responsável">×</button>
+        </div>
+      </header>
+      <div class="responsavel-totais"></div>
+      <details class="responsavel-itens">
+        <summary>Ver lançamentos</summary>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Categoria</th><th>Descrição</th><th>Calculado</th></tr></thead>
+            <tbody class="responsavel-itens-body"></tbody>
+          </table>
+        </div>
+      </details>
+      <section class="card-editor" hidden>
+        <h4>Editar dados deste responsável</h4>
+        <form class="dynamic-form"></form>
+      </section>
+    </article>
+  </template>
 
   <script src="js/api.js"></script>
   <script src="js/formBuilder.js"></script>

@@ -1,9 +1,16 @@
 const estadoApp = {
   dataset: null,
-  responsavelAtual: "João Vitor",
+  origem: "seed",
+  responsaveisExcluidos: [],
+  lancamentosPendentes: new Map(),
+  excecoesPendentes: [],
+  coparticipacoesPendentes: [],
+  responsaveisEditando: new Set(),
   diasUteis: 22,
   mesesProjecao: 12,
-  metaValor: null
+  metaValor: null,
+  salvando: false,
+  carregando: false
 };
 
 function formatarMoeda(valor) {
@@ -13,12 +20,259 @@ function formatarMoeda(valor) {
   });
 }
 
-function atualizarMeta() {
-  const box = document.getElementById("resultadoMetaBox");
-  const sim = calcularSimulacaoFront(estadoApp.dataset, {
+function definirStatus(mensagem, tipo = "info") {
+  const banner = document.getElementById("statusBanner");
+  banner.textContent = mensagem;
+  banner.dataset.kind = tipo;
+}
+
+function bloquearEdicao(bloqueada) {
+  document.getElementById("responsaveisContainer").inert = bloqueada;
+  document.querySelectorAll(".collapsible-panel").forEach(painel => {
+    painel.inert = bloqueada;
+  });
+  document.getElementById("btnAtualizar").disabled = bloqueada;
+}
+
+function contarAlteracoesPendentes() {
+  return estadoApp.lancamentosPendentes.size +
+    estadoApp.responsaveisExcluidos.length +
+    estadoApp.excecoesPendentes.length +
+    estadoApp.coparticipacoesPendentes.length;
+}
+
+function atualizarBotaoSalvar() {
+  const total = contarAlteracoesPendentes();
+  const botao = document.getElementById("btnSalvar");
+  const contador = document.getElementById("pendingCount");
+  contador.textContent = total ? `(${total})` : "";
+  botao.disabled = total === 0 || estadoApp.salvando || estadoApp.carregando;
+}
+
+function atualizarStatusPendencias() {
+  const total = contarAlteracoesPendentes();
+  if (total > 0 && !estadoApp.salvando) {
+    definirStatus(`${total} alteração(ões) pendente(s). Salve para enviar à planilha.`, "pending");
+  }
+}
+
+function limparAlteracoesPendentes() {
+  estadoApp.lancamentosPendentes.clear();
+  estadoApp.responsaveisExcluidos = [];
+  estadoApp.excecoesPendentes = [];
+  estadoApp.coparticipacoesPendentes = [];
+  estadoApp.responsaveisEditando.clear();
+}
+
+function obterResponsaveis(sim) {
+  return [...sim.responsaveis].sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
+function criarResumoCard(rotulo, valor, destaque = false) {
+  const card = document.createElement("div");
+  card.className = destaque ? "summary-card primary" : "summary-card";
+
+  const label = document.createElement("span");
+  label.className = "summary-label";
+  label.textContent = rotulo;
+
+  const value = document.createElement("strong");
+  value.className = "summary-value";
+  value.textContent = formatarMoeda(valor);
+
+  card.append(label, value);
+  return card;
+}
+
+function renderizarResumo(sim) {
+  const container = document.getElementById("sharedSummary");
+  container.replaceChildren(
+    criarResumoCard("Saldo livre de todos os responsáveis", sim.compartilhado.saldoLivreCompartilhado, true),
+    criarResumoCard("Despesas compartilhadas", sim.compartilhado.totalDescontoCasa),
+    criarResumoCard("Sobra mensal", sim.compartilhado.sobraMensal, true),
+    criarResumoCard(`Projeção em ${estadoApp.mesesProjecao} meses`, sim.compartilhado.sobraProjetada)
+  );
+}
+
+function criarCelula(texto, tag = "td") {
+  const celula = document.createElement(tag);
+  celula.textContent = texto === null || texto === undefined || texto === "" ? "-" : String(texto);
+  return celula;
+}
+
+function encontrarRegistro(database, atualizado) {
+  return database.findIndex(registro => {
+    if (atualizado.ID !== null && atualizado.ID !== undefined) {
+      return String(registro.ID) === String(atualizado.ID);
+    }
+    return registro.Responsavel === atualizado.Responsavel &&
+      registro.Categoria === atualizado.Categoria &&
+      registro.Despesas === atualizado.Despesas;
+  });
+}
+
+function chaveRegistro(registro) {
+  return registro.ID !== null && registro.ID !== undefined
+    ? `id:${registro.ID}`
+    : `novo:${registro.Responsavel}:${registro.Categoria}:${registro.Despesas || ""}`;
+}
+
+function registrarAlteracaoLancamento(registroAtualizado) {
+  const database = estadoApp.dataset["Database-Finance"];
+  const idx = encontrarRegistro(database, registroAtualizado);
+  const registro = idx >= 0
+    ? { ...database[idx], ...registroAtualizado }
+    : { ...registroAtualizado };
+
+  if (idx >= 0) database[idx] = registro;
+  else database.push(registro);
+
+  estadoApp.lancamentosPendentes.set(chaveRegistro(registro), registro);
+  renderizarSimulacao();
+  atualizarBotaoSalvar();
+  atualizarStatusPendencias();
+}
+
+function criarMetricCard(titulo, valor, destaque = false) {
+  const card = document.createElement("div");
+  card.className = destaque ? "metric free-balance" : "metric";
+
+  const label = document.createElement("span");
+  label.className = "metric-label";
+  label.textContent = titulo;
+
+  const value = document.createElement("strong");
+  value.className = "metric-value";
+  value.textContent = formatarMoeda(valor);
+
+  card.append(label, value);
+  return card;
+}
+
+function renderizarItensResponsavel(tbody, itens) {
+  tbody.replaceChildren();
+  itens.forEach(item => {
+    const row = document.createElement("tr");
+    row.append(
+      criarCelula(item.Categoria),
+      criarCelula(item.Despesas),
+      criarCelula(formatarMoeda(item.ValorCalculado))
+    );
+    tbody.appendChild(row);
+  });
+}
+
+function renderizarFormularioResponsavel(form, responsavel) {
+  renderizarFormularioDinamico(
+    form,
+    estadoApp.dataset["Config-Form"],
+    estadoApp.dataset["Database-Finance"],
+    responsavel,
+    registrarAlteracaoLancamento
+  );
+}
+
+function removerResponsavelLocal(responsavel) {
+  estadoApp.dataset["Database-Finance"] = estadoApp.dataset["Database-Finance"]
+    .filter(registro => registro.Responsavel !== responsavel);
+  estadoApp.dataset["Calendario-Excecoes"] = estadoApp.dataset["Calendario-Excecoes"]
+    .filter(registro => registro.Responsavel !== responsavel);
+  estadoApp.dataset.Coparticipacao = estadoApp.dataset.Coparticipacao
+    .filter(registro => registro.Responsavel !== responsavel);
+
+  for (const [key, registro] of estadoApp.lancamentosPendentes.entries()) {
+    if (registro.Responsavel === responsavel) estadoApp.lancamentosPendentes.delete(key);
+  }
+
+  estadoApp.excecoesPendentes = estadoApp.excecoesPendentes
+    .filter(registro => registro.Responsavel !== responsavel);
+  estadoApp.coparticipacoesPendentes = estadoApp.coparticipacoesPendentes
+    .filter(registro => registro.Responsavel !== responsavel);
+}
+
+function excluirResponsavel(responsavel) {
+  const confirmado = window.confirm(
+    `Excluir "${responsavel}"? Ao clicar em Salvar, todos os dados deste responsável serão apagados permanentemente das abas Database-Finance, Calendario-Excecoes e Coparticipacao.`
+  );
+  if (!confirmado) return;
+
+  estadoApp.responsaveisExcluidos.push(responsavel);
+  estadoApp.responsaveisEditando.delete(responsavel);
+  removerResponsavelLocal(responsavel);
+  renderizarTudo();
+  atualizarBotaoSalvar();
+  atualizarStatusPendencias();
+}
+
+function criarCardResponsavel(responsavel, dados, template, index) {
+  const card = document.importNode(template.content, true).firstElementChild;
+  const editor = card.querySelector(".card-editor");
+  const form = card.querySelector(".dynamic-form");
+  const editing = estadoApp.responsaveisEditando.has(responsavel);
+
+  card.querySelector(".responsavel-name").textContent = responsavel;
+  card.querySelector(".responsavel-totais").replaceChildren();
+
+  const totais = Object.entries(dados.totais || {});
+  const saldoLivre = totais.find(([titulo]) => titulo === "Saldo livre");
+  if (saldoLivre) {
+    card.querySelector(".responsavel-totais").append(
+      criarMetricCard(saldoLivre[0], saldoLivre[1], true)
+    );
+  }
+
+  totais
+    .filter(([titulo]) => titulo !== "Saldo livre")
+    .forEach(([titulo, valor]) => {
+      card.querySelector(".responsavel-totais").append(criarMetricCard(titulo, valor));
+    });
+
+  renderizarItensResponsavel(card.querySelector(".responsavel-itens-body"), dados.itens || []);
+  editor.hidden = !editing;
+  renderizarFormularioResponsavel(form, responsavel);
+
+  const editButton = card.querySelector(".btn-editar");
+  editButton.setAttribute("aria-expanded", String(editing));
+  editButton.setAttribute("aria-label", `Editar ${responsavel}`);
+  editButton.addEventListener("click", () => {
+    if (estadoApp.responsaveisEditando.has(responsavel)) {
+      estadoApp.responsaveisEditando.delete(responsavel);
+    } else {
+      estadoApp.responsaveisEditando.add(responsavel);
+    }
+    renderizarSimulacao();
+  });
+
+  const deleteButton = card.querySelector(".btn-excluir");
+  deleteButton.setAttribute("aria-label", `Excluir ${responsavel}`);
+  deleteButton.addEventListener("click", () => excluirResponsavel(responsavel));
+
+  card.querySelector(".responsavel-itens").open = false;
+  card.dataset.cardIndex = String(index);
+  return card;
+}
+
+function renderizarComparativo(sim) {
+  const container = document.getElementById("responsaveisContainer");
+  const emptyState = document.getElementById("emptyState");
+  const template = document.getElementById("responsavelTemplate");
+  const responsaveis = obterResponsaveis(sim);
+
+  container.replaceChildren();
+  emptyState.hidden = responsaveis.length > 0;
+
+  responsaveis.forEach((responsavel, index) => {
+    const dados = sim.individuais[responsavel];
+    if (dados) container.appendChild(criarCardResponsavel(responsavel, dados, template, index));
+  });
+}
+
+function atualizarMeta(simAtual) {
+  const sim = simAtual || calcularSimulacaoFront(estadoApp.dataset, {
     diasUteis: estadoApp.diasUteis,
     mesesProjecao: estadoApp.mesesProjecao
   });
+  const box = document.getElementById("resultadoMetaBox");
   const sobra = sim.compartilhado.sobraMensal;
 
   if (!estadoApp.metaValor || estadoApp.metaValor <= 0) {
@@ -35,91 +289,17 @@ function atualizarMeta() {
   box.textContent = `Para atingir ${formatarMoeda(estadoApp.metaValor)} com sobra de ${formatarMoeda(sobra)}/mês, você leva cerca de ${mesesNecessarios} ${mesesNecessarios === 1 ? "mês" : "meses"}.`;
 }
 
-function renderizarTudo() {
-  const sim = calcularSimulacaoFront(estadoApp.dataset, {
-    diasUteis: estadoApp.diasUteis,
-    mesesProjecao: estadoApp.mesesProjecao
-  });
+function renderizarLista(container, itens, formatarItem, vazio) {
+  container.replaceChildren();
+  if (!itens.length) {
+    container.textContent = vazio;
+    return;
+  }
 
-  const selectResp = document.getElementById("responsavelSelect");
-  const valorAnterior = selectResp.value || estadoApp.responsavelAtual;
-  selectResp.innerHTML = sim.responsaveis
-    .map(r => `<option value="${r}" ${r === valorAnterior ? "selected" : ""}>${r}</option>`)
-    .join("");
-  estadoApp.responsavelAtual = selectResp.value || sim.responsaveis[0] || "João Vitor";
-  document.getElementById("responsavelBadge").textContent = estadoApp.responsavelAtual;
-
-  renderizarFormularioDinamico(
-    document.getElementById("dynamicForm"),
-    estadoApp.dataset["Config-Form"],
-    estadoApp.dataset["Database-Finance"],
-    estadoApp.responsavelAtual,
-    async (registroAtualizado) => {
-      const idx = estadoApp.dataset["Database-Finance"].findIndex(
-        r => (r.ID && registroAtualizado.ID && r.ID === registroAtualizado.ID) ||
-             (r.Responsavel === registroAtualizado.Responsavel && r.Categoria === registroAtualizado.Categoria && r.Despesas === registroAtualizado.Despesas)
-      );
-      if (idx >= 0) {
-        estadoApp.dataset["Database-Finance"][idx] = registroAtualizado;
-      } else {
-        estadoApp.dataset["Database-Finance"].push(registroAtualizado);
-      }
-      renderizarResultados(sim);
-      atualizarMeta();
-      if (obterUrlApi()) {
-        try {
-          await enviarPostPlanilha("salvarLancamento", registroAtualizado);
-        } catch (err) {
-          console.error(err);
-        }
-      }
-    }
-  );
-
-  renderizarResultados(sim);
-  renderizarExtras(sim.responsaveis);
-  atualizarMeta();
-}
-
-function renderizarResultados(simAtual) {
-  const sim = simAtual || calcularSimulacaoFront(estadoApp.dataset, {
-    diasUteis: estadoApp.diasUteis,
-    mesesProjecao: estadoApp.mesesProjecao
-  });
-
-  const container = document.getElementById("totaisContainer");
-  container.innerHTML = "";
-
-  const ind = sim.individuais[estadoApp.responsavelAtual] || { totais: {}, itens: [] };
-
-  Object.entries(ind.totais || {}).forEach(([titulo, valor]) => {
-    const card = document.createElement("div");
-    card.className = "stat-card";
-    card.innerHTML = `<div class="stat-title">${titulo} (${estadoApp.responsavelAtual})</div><div class="stat-value">${formatarMoeda(valor)}</div>`;
-    container.appendChild(card);
-  });
-
-  const cardLivreComp = document.createElement("div");
-  cardLivreComp.className = "stat-card destaque";
-  cardLivreComp.innerHTML = `<div class="stat-title">Saldo livre compartilhado</div><div class="stat-value">${formatarMoeda(sim.compartilhado.saldoLivreCompartilhado)}</div>`;
-  container.appendChild(cardLivreComp);
-
-  const cardSobra = document.createElement("div");
-  cardSobra.className = "stat-card destaque";
-  cardSobra.innerHTML = `<div class="stat-title">Sobra compartilhada / mês</div><div class="stat-value">${formatarMoeda(sim.compartilhado.sobraMensal)}</div>`;
-  container.appendChild(cardSobra);
-
-  const tbody = document.querySelector("#itensTabela tbody");
-  tbody.innerHTML = "";
-  (ind.itens || []).forEach(item => {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td>${item.ID ?? "-"}</td>
-      <td>${item.Categoria}</td>
-      <td>${item.Despesas || ""}</td>
-      <td>${formatarMoeda(item.ValorCalculado)}</td>
-    `;
-    tbody.appendChild(tr);
+  itens.forEach(item => {
+    const linha = document.createElement("div");
+    linha.textContent = formatarItem(item);
+    container.appendChild(linha);
   });
 }
 
@@ -128,98 +308,202 @@ function renderizarExtras(responsaveis) {
     document.getElementById("calendarioForm"),
     estadoApp.dataset["Config-Form-Calendario-Excecoes"],
     responsaveis,
-    async (novaExcecao) => {
+    novaExcecao => {
       estadoApp.dataset["Calendario-Excecoes"].push(novaExcecao);
+      estadoApp.excecoesPendentes.push(novaExcecao);
       renderizarTudo();
-      if (obterUrlApi()) {
-        await enviarPostPlanilha("salvarExcecao", novaExcecao);
-      }
+      atualizarBotaoSalvar();
+      atualizarStatusPendencias();
     }
   );
 
-  const calLista = document.getElementById("calendarioLista");
-  const excecoes = estadoApp.dataset["Calendario-Excecoes"] || [];
-  calLista.innerHTML = excecoes.length
-    ? excecoes.map(e => `<div>• ${e.Data} — ${e.Responsavel} (${e["Tipo-Dia"]} ${e["Hora-Inicio"] || ""}–${e["Hora-Fim"] || ""})</div>`).join("")
-    : "Nenhuma exceção cadastrada.";
+  renderizarLista(
+    document.getElementById("calendarioLista"),
+    estadoApp.dataset["Calendario-Excecoes"] || [],
+    item => `${item.Data} — ${item.Responsavel} (${item["Tipo-Dia"]} ${item["Hora-Inicio"] || ""}–${item["Hora-Fim"] || ""})`,
+    "Nenhuma exceção cadastrada."
+  );
 
   const copForm = document.getElementById("coparticipacaoForm");
-  copForm.onsubmit = async (e) => {
-    e.preventDefault();
-    const fd = new FormData(copForm);
-    const novoCop = {
-      Data: fd.get("Data"),
-      Responsavel: estadoApp.responsavelAtual,
-      "Valor-Total-Consulta": Number(fd.get("Valor-Total-Consulta")),
-      "Percentual-Coparticipacao": Number(fd.get("Percentual-Coparticipacao")),
-      Observacao: fd.get("Observacao") || ""
+  const responsavelSelect = copForm.querySelector('select[name="Responsavel"]');
+  const responsavelAnterior = responsavelSelect.value;
+  responsavelSelect.replaceChildren();
+  responsaveis.forEach(responsavel => {
+    const option = document.createElement("option");
+    option.value = responsavel;
+    option.textContent = responsavel;
+    responsavelSelect.appendChild(option);
+  });
+  if (responsaveis.includes(responsavelAnterior)) responsavelSelect.value = responsavelAnterior;
+
+  copForm.onsubmit = event => {
+    event.preventDefault();
+    const formData = new FormData(copForm);
+    const novaCoparticipacao = {
+      Data: formData.get("Data"),
+      Responsavel: formData.get("Responsavel"),
+      "Valor-Total-Consulta": Number(formData.get("Valor-Total-Consulta")),
+      "Percentual-Coparticipacao": Number(formData.get("Percentual-Coparticipacao")),
+      Observacao: formData.get("Observacao") || ""
     };
-    estadoApp.dataset["Coparticipacao"].push(novoCop);
+
+    estadoApp.dataset.Coparticipacao.push(novaCoparticipacao);
+    estadoApp.coparticipacoesPendentes.push(novaCoparticipacao);
     copForm.reset();
     renderizarTudo();
-    if (obterUrlApi()) {
-      await enviarPostPlanilha("salvarCoparticipacao", novoCop);
-    }
+    atualizarBotaoSalvar();
+    atualizarStatusPendencias();
   };
 
-  const copLista = document.getElementById("coparticipacaoLista");
-  const cops = estadoApp.dataset["Coparticipacao"] || [];
-  copLista.innerHTML = cops.length
-    ? cops.map(c => `<div>• ${c.Data} — ${c.Responsavel}: ${formatarMoeda(c["Valor-Total-Consulta"])} (${c["Percentual-Coparticipacao"]}%)</div>`).join("")
-    : "Nenhuma coparticipação registrada.";
+  renderizarLista(
+    document.getElementById("coparticipacaoLista"),
+    estadoApp.dataset.Coparticipacao || [],
+    item => `${item.Data} — ${item.Responsavel}: ${formatarMoeda(item["Valor-Total-Consulta"])} (${item["Percentual-Coparticipacao"]}%)`,
+    "Nenhuma coparticipação registrada."
+  );
 }
 
-async function iniciarApp() {
+function renderizarSimulacao() {
+  if (!estadoApp.dataset) return;
+
+  const sim = calcularSimulacaoFront(estadoApp.dataset, {
+    diasUteis: estadoApp.diasUteis,
+    mesesProjecao: estadoApp.mesesProjecao
+  });
+
+  renderizarResumo(sim);
+  renderizarComparativo(sim);
+  atualizarMeta(sim);
+  return sim;
+}
+
+function renderizarTudo() {
+  const sim = renderizarSimulacao();
+  if (!sim) return;
+  renderizarExtras(obterResponsaveis(sim));
+}
+
+function limparDatasetParaUsoLocal() {
+  estadoApp.dataset["Database-Finance"] = estadoApp.dataset["Database-Finance"] || [];
+  estadoApp.dataset["Calendario-Excecoes"] = estadoApp.dataset["Calendario-Excecoes"] || [];
+  estadoApp.dataset.Coparticipacao = estadoApp.dataset.Coparticipacao || [];
+}
+
+async function carregarDados(confirmarDescarte = true) {
+  if (estadoApp.salvando || estadoApp.carregando) return;
+
+  if (contarAlteracoesPendentes() && confirmarDescarte) {
+    const confirmou = window.confirm("Atualizar os dados descartará as alterações ainda não salvas. Deseja continuar?");
+    if (!confirmou) return;
+  }
+
+  estadoApp.carregando = true;
+  bloquearEdicao(true);
+  atualizarBotaoSalvar();
+  definirStatus("Carregando dados...");
+
+  try {
+    const resultado = await buscarDadosPlanilha();
+    estadoApp.dataset = resultado.data;
+    estadoApp.origem = resultado.origem;
+    limparDatasetParaUsoLocal();
+    limparAlteracoesPendentes();
+    definirStatus(resultado.origem === "sheets"
+      ? "Dados atualizados do Google Sheets. Use Atualizar planilha para buscar novas mudanças externas; Salvar alterações grava as edições feitas aqui."
+      : "Usando seed local. Conecte o Apps Script para carregar ou salvar dados na planilha.");
+    renderizarTudo();
+    atualizarBotaoSalvar();
+  } catch (erro) {
+    definirStatus(`Não foi possível atualizar os dados: ${erro.message}`, "error");
+  } finally {
+    estadoApp.carregando = false;
+    bloquearEdicao(false);
+    atualizarBotaoSalvar();
+  }
+}
+
+async function salvarAlteracoes() {
+  const pendencias = contarAlteracoesPendentes();
+  if (!pendencias || estadoApp.salvando) return;
+
+  if (!obterUrlApi()) {
+    definirStatus("Conecte o Web App do Apps Script antes de salvar na planilha.", "error");
+    document.querySelector(".collapsible-panel summary").scrollIntoView({ behavior: "smooth", block: "center" });
+    document.querySelector(".collapsible-panel").open = true;
+    return;
+  }
+
+  estadoApp.salvando = true;
+  bloquearEdicao(true);
+  atualizarBotaoSalvar();
+  definirStatus("Salvando alterações na planilha...");
+
+  try {
+    await enviarPostPlanilha("salvarAlteracoes", {
+      lancamentos: [...estadoApp.lancamentosPendentes.values()],
+      responsaveisExcluidos: [...estadoApp.responsaveisExcluidos],
+      excecoes: [...estadoApp.excecoesPendentes],
+      coparticipacoes: [...estadoApp.coparticipacoesPendentes]
+    });
+    limparAlteracoesPendentes();
+
+    try {
+      const resultado = await buscarDadosPlanilha();
+      estadoApp.dataset = resultado.data;
+      estadoApp.origem = resultado.origem;
+      limparDatasetParaUsoLocal();
+      definirStatus("Alterações salvas e confirmadas na planilha.");
+    } catch (erroAtualizacao) {
+      definirStatus(`Alterações salvas, mas não foi possível atualizar a tela: ${erroAtualizacao.message}`, "error");
+    }
+
+    renderizarTudo();
+  } catch (erro) {
+    definirStatus(`Falha ao salvar. As alterações continuam pendentes: ${erro.message}`, "error");
+  } finally {
+    estadoApp.salvando = false;
+    bloquearEdicao(false);
+    atualizarBotaoSalvar();
+  }
+}
+
+function iniciarApp() {
   const apiInput = document.getElementById("apiUrlInput");
   apiInput.value = obterUrlApi();
 
+  document.getElementById("btnAtualizar").addEventListener("click", () => carregarDados());
+  document.getElementById("btnSalvar").addEventListener("click", salvarAlteracoes);
+
   document.getElementById("btnConectarApi").addEventListener("click", async () => {
+    if (contarAlteracoesPendentes() && !window.confirm("Conectar e atualizar descartará as alterações não salvas. Continuar?")) return;
     salvarUrlApi(apiInput.value);
-    await carregarDados();
+    await carregarDados(false);
   });
 
   document.getElementById("btnUsarSeed").addEventListener("click", async () => {
+    if (contarAlteracoesPendentes() && !window.confirm("Trocar para dados de demonstração descartará as alterações não salvas. Continuar?")) return;
     salvarUrlApi("");
     apiInput.value = "";
-    await carregarDados();
+    await carregarDados(false);
   });
 
-  document.getElementById("responsavelSelect").addEventListener("change", (e) => {
-    estadoApp.responsavelAtual = e.target.value;
-    renderizarTudo();
+  document.getElementById("diasUteisInput").addEventListener("change", event => {
+    estadoApp.diasUteis = Number(event.target.value) || 22;
+    renderizarSimulacao();
   });
 
-  document.getElementById("diasUteisInput").addEventListener("input", (e) => {
-    estadoApp.diasUteis = Number(e.target.value) || 22;
-    renderizarTudo();
+  document.getElementById("mesesProjecaoInput").addEventListener("change", event => {
+    estadoApp.mesesProjecao = Number(event.target.value) || 12;
+    renderizarSimulacao();
   });
 
-  document.getElementById("mesesProjecaoInput").addEventListener("input", (e) => {
-    estadoApp.mesesProjecao = Number(e.target.value) || 12;
-    renderizarTudo();
-  });
-
-  document.getElementById("metaValorInput").addEventListener("input", (e) => {
-    estadoApp.metaValor = e.target.value === "" ? null : Number(e.target.value);
+  document.getElementById("metaValorInput").addEventListener("input", event => {
+    estadoApp.metaValor = event.target.value === "" ? null : Number(event.target.value);
     atualizarMeta();
   });
 
-  await carregarDados();
-}
-
-async function carregarDados() {
-  const banner = document.getElementById("statusBanner");
-  try {
-    banner.textContent = "Carregando dados...";
-    const resultado = await buscarDadosPlanilha();
-    estadoApp.dataset = resultado.data;
-    banner.textContent = resultado.origem === "sheets"
-      ? "Conectado ao Google Sheets via Google Apps Script."
-      : "Usando dados iniciais locais (frontend/data/seed.json). Configure a URL do Apps Script acima para sincronizar com sua planilha.";
-    renderizarTudo();
-  } catch (err) {
-    banner.textContent = `Erro ao carregar: ${err.message}`;
-  }
+  atualizarBotaoSalvar();
+  carregarDados(false);
 }
 
 document.addEventListener("DOMContentLoaded", iniciarApp);

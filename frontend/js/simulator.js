@@ -71,10 +71,9 @@ function chaveLancamentoFront(item) {
 }
 
 function lancamentoMarcadoFront(valor) {
-  if (valor === null || valor === undefined || valor === "") return true;
   if (typeof valor === "boolean") return valor;
   const normalizado = String(valor).trim().toLowerCase();
-  return normalizado !== "false" && normalizado !== "0";
+  return normalizado === "true" || normalizado === "1";
 }
 
 function calcularSimulacaoFront(dataset, opts = {}) {

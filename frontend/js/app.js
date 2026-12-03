@@ -26,6 +26,7 @@ function formatarMoeda(valor) {
 function definirStatus(mensagem, tipo = "info") {
   const banner = document.getElementById("statusBanner");
   banner.textContent = mensagem;
+  banner.hidden = !mensagem;
   banner.dataset.kind = tipo;
 }
 
@@ -130,8 +131,6 @@ function registrarAlteracaoLancamento(registroAtualizado) {
   const registro = idx >= 0
     ? { ...database[idx], ...registroAtualizado }
     : { ...registroAtualizado };
-  registro.Check = lancamentoMarcadoFront(registro.Check);
-
   if (idx >= 0) database[idx] = registro;
   else database.push(registro);
 
@@ -166,7 +165,7 @@ function renderizarItensResponsavel(tbody, itens) {
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
     checkbox.className = "launch-checkbox";
-    checkbox.checked = item.Incluido !== false;
+    checkbox.checked = item.Incluido === true;
     const contexto = item.Responsavel === "COMPARTILHADO"
       ? "de casa"
       : item.Responsavel ? `para ${item.Responsavel}` : "";
@@ -324,7 +323,6 @@ function adicionarResponsavel(nome) {
     ...registro,
     ID: null,
     Responsavel: responsavel,
-    Check: true,
     "Valor-Base": 0
   }));
   database.push(...novosRegistros);
@@ -592,9 +590,6 @@ function renderizarTudo() {
 
 function limparDatasetParaUsoLocal() {
   estadoApp.dataset["Database-Finance"] = estadoApp.dataset["Database-Finance"] || [];
-  estadoApp.dataset["Database-Finance"].forEach(registro => {
-    registro.Check = lancamentoMarcadoFront(registro.Check);
-  });
   estadoApp.dataset["Calendario-Excecoes"] = estadoApp.dataset["Calendario-Excecoes"] || [];
   estadoApp.dataset.Coparticipacao = estadoApp.dataset.Coparticipacao || [];
 }
@@ -622,7 +617,7 @@ async function carregarDados(confirmarDescarte = true) {
     limparAlteracoesPendentes();
     definirStatus(resultado.origem === "sheets"
       ? "Dados atualizados do Google Sheets. Use Atualizar planilha para buscar novas mudanças externas; Salvar alterações grava as edições feitas aqui."
-      : "Usando seed local. Conecte o Apps Script para carregar ou salvar dados na planilha.");
+      : "");
     renderizarTudo();
     atualizarBotaoSalvar();
   } catch (erro) {

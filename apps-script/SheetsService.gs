@@ -144,6 +144,7 @@ function salvarLancamentoDatabase(payload) {
   }
 
   const registro = {
+    ...payload,
     ID: idInformado || proximoId,
     Responsavel: payload.Responsavel || "João Vitor",
     Categoria: payload.Categoria || "",
@@ -206,4 +207,121 @@ function salvarCoparticipacao(payload) {
   const linhaValores = headers.map(h => registro[h] !== undefined ? registro[h] : "");
   sheet.appendRow(linhaValores);
   return registro;
+}
+
+function obterAbasParaExcluirResponsavel() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const nomesAbas = [
+    { nome: SHEET_NAMES.DATABASE, obrigatoria: true },
+    { nome: SHEET_NAMES.CALENDARIO, obrigatoria: false },
+    { nome: SHEET_NAMES.COPARTICIPACAO, obrigatoria: false }
+  ];
+  const abas = nomesAbas.map(config => {
+    const sheet = ss.getSheetByName(config.nome);
+    if (!sheet) {
+      if (config.obrigatoria) throw new Error(`Aba ${config.nome} não encontrada.`);
+      return null;
+    }
+
+    const ultimaLinha = sheet.getLastRow();
+    if (ultimaLinha < 1) return { sheet, nome: config.nome, colunaResponsavel: -1, ultimaLinha };
+    const ultimaColuna = sheet.getLastColumn();
+    if (ultimaColuna < 1) {
+      if (ultimaLinha > 1) throw new Error(`Aba ${config.nome} não possui cabeçalhos válidos.`);
+      return { sheet, nome: config.nome, colunaResponsavel: -1, ultimaLinha };
+    }
+    const headers = sheet.getRange(1, 1, 1, ultimaColuna).getValues()[0].map(h => String(h || "").trim());
+    const colunaResponsavel = headers.indexOf("Responsavel");
+
+    if (ultimaLinha > 1 && colunaResponsavel < 0) {
+      throw new Error(`Aba ${config.nome} não possui a coluna Responsavel.`);
+    }
+
+    return { sheet, nome: config.nome, colunaResponsavel, ultimaLinha };
+  });
+  return abas.filter(Boolean);
+}
+
+function excluirResponsavelDasAbas(responsavel) {
+  if (!responsavel || responsavel === "COMPARTILHADO") {
+    throw new Error("Responsável inválido para exclusão.");
+  }
+
+  const abas = obterAbasParaExcluirResponsavel();
+  const removidos = {};
+  abas.forEach(aba => {
+    let quantidade = 0;
+    if (aba.colunaResponsavel >= 0 && aba.ultimaLinha > 1) {
+      const valores = aba.sheet
+        .getRange(2, aba.colunaResponsavel + 1, aba.ultimaLinha - 1, 1)
+        .getValues();
+
+      for (let i = valores.length - 1; i >= 0; i--) {
+        if (String(valores[i][0] || "").trim() === responsavel) {
+          aba.sheet.deleteRow(i + 2);
+          quantidade++;
+        }
+      }
+    }
+    removidos[aba.nome] = quantidade;
+  });
+
+  return removidos;
+}
+
+function salvarAlteracoesPlanilha(payload) {
+  const lancamentos = payload.lancamentos || [];
+  const responsaveisExcluidos = payload.responsaveisExcluidos || [];
+  const excecoes = payload.excecoes || [];
+  const coparticipacoes = payload.coparticipacoes || [];
+
+  if (!Array.isArray(lancamentos) ||
+      !Array.isArray(responsaveisExcluidos) ||
+      !Array.isArray(excecoes) ||
+      !Array.isArray(coparticipacoes)) {
+    throw new Error("Formato de alterações inválido.");
+  }
+
+  const excluidos = Array.from(new Set(responsaveisExcluidos.map(nome => String(nome || "").trim())));
+  if (excluidos.some(nome => !nome || nome === "COMPARTILHADO")) {
+    throw new Error("Há um responsável inválido na lista de exclusão.");
+  }
+
+  const excluidosSet = new Set(excluidos);
+  const registrosPendentes = lancamentos.concat(excecoes, coparticipacoes);
+  if (registrosPendentes.some(registro =>
+    !registro ||
+    typeof registro !== "object" ||
+    Array.isArray(registro) ||
+    !String(registro.Responsavel || "").trim()
+  )) {
+    throw new Error("Cada alteração precisa conter um responsável válido.");
+  }
+  if (registrosPendentes.some(registro => excluidosSet.has(String(registro.Responsavel || "").trim()))) {
+    throw new Error("Não é possível salvar alterações de um responsável que também está sendo excluído.");
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    if (excluidos.length) obterAbasParaExcluirResponsavel();
+
+    lancamentos.forEach(salvarLancamentoDatabase);
+    excecoes.forEach(salvarExcecaoCalendario);
+    coparticipacoes.forEach(salvarCoparticipacao);
+
+    const exclusoes = {};
+    excluidos.forEach(responsavel => {
+      exclusoes[responsavel] = excluirResponsavelDasAbas(responsavel);
+    });
+
+    return {
+      lancamentosSalvos: lancamentos.length,
+      excecoesSalvas: excecoes.length,
+      coparticipacoesSalvas: coparticipacoes.length,
+      exclusoes
+    };
+  } finally {
+    lock.releaseLock();
+  }
 }

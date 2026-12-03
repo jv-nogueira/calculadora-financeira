@@ -65,6 +65,10 @@ function doPost(e) {
       return criarRespostaJson({ registro: salvo });
     }
 
+    if (action === "salvarAlteracoes") {
+      return criarRespostaJson(salvarAlteracoesPlanilha(payload));
+    }
+
     return criarErroJson("Ação POST não reconhecida: " + action, 400);
   } catch (err) {
     return criarErroJson(err.message || "Erro ao processar requisição POST.", 500);

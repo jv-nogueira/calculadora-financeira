@@ -5,7 +5,8 @@ Projeto modular dividido entre back-end em **Google Apps Script** (`apps-script/
 ## Estrutura de Pastas
 
 ```text
-simulador-financeiro-saas/
+calculadora-financeira/
+├── index.html             # Entrada publicada pelo GitHub Pages; encaminha para frontend/
 ├── apps-script/
 │   ├── Code.gs            # Endpoints doGet / doPost, roteamento e respostas JSON
 │   ├── SheetsService.gs   # Leitura, normalização e gravação nas abas do Google Sheets
@@ -31,5 +32,6 @@ simulador-financeiro-saas/
    - Crie os arquivos `Code.gs`, `SheetsService.gs`, `ConfigInss.gs` e `Calculator.gs` e cole o conteúdo correspondente.
    - Em **Implantar** -> **Nova implantação** -> tipo **Aplicativo da Web**, execute como **Eu** e defina o acesso conforme sua necessidade (ex.: *Qualquer pessoa com o link* para acesso direto do GitHub Pages). Copie a URL gerada.
 2. **GitHub Pages:**
-   - Suba a pasta `frontend/` para um repositório no GitHub e ative o **GitHub Pages** apontando para a pasta/branch escolhida.
+   - Neste repositório, mantenha **Settings -> Pages -> Deploy from a branch -> `main` / `(root)`**. O `index.html` da raiz encaminha para `frontend/`, onde a aplicação e seus arquivos permanecem organizados.
+   - Depois do push, confirme que o workflow **pages build and deployment** concluiu com sucesso. O site ficará disponível em `https://jv-nogueira.github.io/calculadora-financeira/`.
    - Na tela do site (ou em `frontend/js/api.js`), informe a URL do Web App do Apps Script para conectar ao Google Sheets (enquanto não configurar a URL, o site usa `frontend/data/seed.json` automaticamente).

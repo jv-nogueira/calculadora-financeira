@@ -70,13 +70,19 @@ function chaveLancamentoFront(item) {
     : `novo:${item.Responsavel}:${item.Categoria}:${item.Despesas || ""}`;
 }
 
+function lancamentoMarcadoFront(valor) {
+  if (valor === null || valor === undefined || valor === "") return true;
+  if (typeof valor === "boolean") return valor;
+  const normalizado = String(valor).trim().toLowerCase();
+  return normalizado !== "false" && normalizado !== "0";
+}
+
 function calcularSimulacaoFront(dataset, opts = {}) {
   const diasUteis = Number(opts.diasUteis) || 22;
   const mesesProjecao = Number(opts.mesesProjecao) || 12;
 
   const databaseCompleto = dataset["Database-Finance"] || [];
-  const lancamentosDesmarcados = new Set(opts.lancamentosDesmarcados || []);
-  const estaSelecionado = item => !lancamentosDesmarcados.has(chaveLancamentoFront(item));
+  const estaSelecionado = item => lancamentoMarcadoFront(item.Check);
   const database = databaseCompleto.filter(estaSelecionado);
   const somaRegras = dataset["Soma"] || [];
   const calendario = dataset["Calendario-Excecoes"] || [];
@@ -196,6 +202,7 @@ function calcularSimulacaoFront(dataset, opts = {}) {
       Responsavel: item.Responsavel,
       Categoria: item.Categoria,
       Despesas: item.Despesas,
+      Check: item.Check,
       ValorCalculado: estaSelecionado(item)
         ? valoresPorLancamento.get(chaveLancamentoFront(item)) || 0
         : 0,
@@ -220,6 +227,7 @@ function calcularSimulacaoFront(dataset, opts = {}) {
       Responsavel: item.Responsavel,
       Categoria: item.Categoria,
       Despesas: item.Despesas,
+      Check: item.Check,
       ValorCalculado: arred,
       Incluido: estaSelecionado(item)
     };

@@ -3,7 +3,6 @@ const estadoApp = {
   origem: "seed",
   responsaveisExcluidos: [],
   responsaveisForaDoCalculo: new Set(),
-  lancamentosDesmarcados: new Set(),
   detalhesCards: new Map(),
   lancamentosPendentes: new Map(),
   excecoesPendentes: [],
@@ -128,6 +127,7 @@ function registrarAlteracaoLancamento(registroAtualizado) {
   const registro = idx >= 0
     ? { ...database[idx], ...registroAtualizado }
     : { ...registroAtualizado };
+  registro.Check = lancamentoMarcadoFront(registro.Check);
 
   if (idx >= 0) database[idx] = registro;
   else database.push(registro);
@@ -172,10 +172,13 @@ function renderizarItensResponsavel(tbody, itens) {
       `Incluir ${item.Despesas || item.Categoria} ${contexto} no cálculo`.trim()
     );
     checkbox.addEventListener("change", () => {
-      const key = chaveLancamentoFront(item);
-      if (checkbox.checked) estadoApp.lancamentosDesmarcados.delete(key);
-      else estadoApp.lancamentosDesmarcados.add(key);
-      renderizarSimulacao();
+      registrarAlteracaoLancamento({
+        ID: item.ID,
+        Responsavel: item.Responsavel,
+        Categoria: item.Categoria,
+        Despesas: item.Despesas,
+        Check: checkbox.checked
+      });
     });
     selectionCell.appendChild(checkbox);
     row.append(
@@ -197,7 +200,6 @@ function opcoesCalculo() {
   return {
     diasUteis: estadoApp.diasUteis,
     mesesProjecao: estadoApp.mesesProjecao,
-    lancamentosDesmarcados: estadoApp.lancamentosDesmarcados,
     responsaveisIncluidos: [...responsaveis].filter(
       responsavel => !estadoApp.responsaveisForaDoCalculo.has(responsavel)
     )
@@ -250,6 +252,7 @@ function adicionarResponsavel(nome) {
     ...registro,
     ID: null,
     Responsavel: responsavel,
+    Check: true,
     "Valor-Base": 0
   }));
   database.push(...novosRegistros);
@@ -272,9 +275,6 @@ function removerResponsavelLocal(responsavel) {
   estadoApp.detalhesCards.delete(`${responsavel}:patronal`);
   const registrosRemovidos = estadoApp.dataset["Database-Finance"]
     .filter(registro => registro.Responsavel === responsavel);
-  registrosRemovidos.forEach(registro => {
-    estadoApp.lancamentosDesmarcados.delete(chaveLancamentoFront(registro));
-  });
   estadoApp.dataset["Database-Finance"] = estadoApp.dataset["Database-Finance"]
     .filter(registro => registro.Responsavel !== responsavel);
   estadoApp.dataset["Calendario-Excecoes"] = estadoApp.dataset["Calendario-Excecoes"]
@@ -520,6 +520,9 @@ function renderizarTudo() {
 
 function limparDatasetParaUsoLocal() {
   estadoApp.dataset["Database-Finance"] = estadoApp.dataset["Database-Finance"] || [];
+  estadoApp.dataset["Database-Finance"].forEach(registro => {
+    registro.Check = lancamentoMarcadoFront(registro.Check);
+  });
   estadoApp.dataset["Calendario-Excecoes"] = estadoApp.dataset["Calendario-Excecoes"] || [];
   estadoApp.dataset.Coparticipacao = estadoApp.dataset.Coparticipacao || [];
 }
@@ -542,7 +545,6 @@ async function carregarDados(confirmarDescarte = true) {
     estadoApp.dataset = resultado.data;
     estadoApp.origem = resultado.origem;
     estadoApp.responsaveisForaDoCalculo.clear();
-    estadoApp.lancamentosDesmarcados.clear();
     estadoApp.detalhesCards.clear();
     limparDatasetParaUsoLocal();
     limparAlteracoesPendentes();
@@ -590,7 +592,6 @@ async function salvarAlteracoes() {
       estadoApp.dataset = resultado.data;
       estadoApp.origem = resultado.origem;
       estadoApp.responsaveisForaDoCalculo.clear();
-      estadoApp.lancamentosDesmarcados.clear();
       estadoApp.detalhesCards.clear();
       limparDatasetParaUsoLocal();
       definirStatus("Alterações salvas e confirmadas na planilha.");

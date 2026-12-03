@@ -1,14 +1,18 @@
-const STORAGE_API_KEY = "https://script.google.com/macros/s/AKfycbyIf2qn2HQNlBFx_vRxC5dTJt0MYsitZj3DLMZODCPhF4lS2ip1wq-T3ILjwLn5Zbnw/exec";
+const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbyIf2qn2HQNlBFx_vRxC5dTJt0MYsitZj3DLMZODCPhF4lS2ip1wq-T3ILjwLn5Zbnw/exec";
+const STORAGE_API_KEY = "calculadora-financeira.apiUrl";
 
 function obterUrlApi() {
-  return localStorage.getItem(STORAGE_API_KEY) || "";
+  if (localStorage.getItem(STORAGE_API_KEY) !== null) {
+    return (localStorage.getItem(STORAGE_API_KEY) || "").trim();
+  }
+  return DEFAULT_API_URL;
 }
 
 function salvarUrlApi(url) {
   if (url && url.trim()) {
     localStorage.setItem(STORAGE_API_KEY, url.trim());
   } else {
-    localStorage.removeItem(STORAGE_API_KEY);
+    localStorage.setItem(STORAGE_API_KEY, "");
   }
 }
 

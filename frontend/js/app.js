@@ -3,13 +3,16 @@ const estadoApp = {
   origem: "seed",
   responsaveisExcluidos: [],
   responsaveisForaDoCalculo: new Set(),
+  lancamentosDesmarcados: new Set(),
+  detalhesCards: new Map(),
   lancamentosPendentes: new Map(),
   excecoesPendentes: [],
   coparticipacoesPendentes: [],
-  responsaveisEditando: new Set(),
   diasUteis: 22,
   mesesProjecao: 12,
   metaValor: null,
+  mesesMeta: null,
+  metaOrigem: null,
   salvando: false,
   carregando: false
 };
@@ -29,6 +32,8 @@ function definirStatus(mensagem, tipo = "info") {
 
 function bloquearEdicao(bloqueada) {
   document.getElementById("responsaveisContainer").inert = bloqueada;
+  document.getElementById("responsavelDialog").inert = bloqueada;
+  document.getElementById("btnAdicionarResponsavel").disabled = bloqueada;
   document.querySelectorAll(".collapsible-panel").forEach(painel => {
     painel.inert = bloqueada;
   });
@@ -62,7 +67,6 @@ function limparAlteracoesPendentes() {
   estadoApp.responsaveisExcluidos = [];
   estadoApp.excecoesPendentes = [];
   estadoApp.coparticipacoesPendentes = [];
-  estadoApp.responsaveisEditando.clear();
 }
 
 function obterResponsaveis(sim) {
@@ -86,13 +90,13 @@ function criarResumoCard(rotulo, valor, destaque = false) {
 }
 
 function renderizarResumo(sim) {
-  const container = document.getElementById("sharedSummary");
+  const container = document.getElementById("sharedTotals");
   container.replaceChildren(
-    criarResumoCard("Saldo livre dos responsáveis selecionados", sim.compartilhado.saldoLivreCompartilhado, true),
-    criarResumoCard("Despesas compartilhadas", sim.compartilhado.totalDescontoCasa),
-    criarResumoCard("Sobra mensal", sim.compartilhado.sobraMensal, true),
-    criarResumoCard(`Projeção em ${estadoApp.mesesProjecao} meses`, sim.compartilhado.sobraProjetada)
+    criarResumoCard("Total dos descontos de casa", sim.compartilhado.totalDescontoCasa),
+    criarResumoCard("Saldo livre compartilhado", sim.compartilhado.saldoLivreCompartilhado, true),
+    criarResumoCard("Sobra mensal", sim.compartilhado.sobraMensal, true)
   );
+  renderizarItensResponsavel(document.getElementById("sharedHouseItems"), sim.compartilhado.itens);
 }
 
 function criarCelula(texto, tag = "td") {
@@ -154,7 +158,28 @@ function renderizarItensResponsavel(tbody, itens) {
   tbody.replaceChildren();
   itens.forEach(item => {
     const row = document.createElement("tr");
+    const selectionCell = document.createElement("td");
+    selectionCell.className = "launch-checkbox-cell";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.className = "launch-checkbox";
+    checkbox.checked = item.Incluido !== false;
+    const contexto = item.Responsavel === "COMPARTILHADO"
+      ? "de casa"
+      : item.Responsavel ? `para ${item.Responsavel}` : "";
+    checkbox.setAttribute(
+      "aria-label",
+      `Incluir ${item.Despesas || item.Categoria} ${contexto} no cálculo`.trim()
+    );
+    checkbox.addEventListener("change", () => {
+      const key = chaveLancamentoFront(item);
+      if (checkbox.checked) estadoApp.lancamentosDesmarcados.delete(key);
+      else estadoApp.lancamentosDesmarcados.add(key);
+      renderizarSimulacao();
+    });
+    selectionCell.appendChild(checkbox);
     row.append(
+      selectionCell,
       criarCelula(item.Categoria),
       criarCelula(item.Despesas),
       criarCelula(formatarMoeda(item.ValorCalculado))
@@ -172,6 +197,7 @@ function opcoesCalculo() {
   return {
     diasUteis: estadoApp.diasUteis,
     mesesProjecao: estadoApp.mesesProjecao,
+    lancamentosDesmarcados: estadoApp.lancamentosDesmarcados,
     responsaveisIncluidos: [...responsaveis].filter(
       responsavel => !estadoApp.responsaveisForaDoCalculo.has(responsavel)
     )
@@ -188,8 +214,67 @@ function renderizarFormularioResponsavel(form, responsavel) {
   );
 }
 
+function abrirEditorResponsavel(responsavel) {
+  const dialog = document.getElementById("responsavelDialog");
+  document.getElementById("responsavelDialogTitle").textContent = `Editar ${responsavel}`;
+  renderizarFormularioResponsavel(
+    document.getElementById("responsavelEditorForm"),
+    responsavel
+  );
+  dialog.showModal();
+}
+
+function adicionarResponsavel(nome) {
+  const responsavel = nome.trim();
+  if (!responsavel) return;
+
+  const database = estadoApp.dataset["Database-Finance"];
+  const jaExiste = database.some(registro =>
+    String(registro.Responsavel || "").trim().toLocaleLowerCase() === responsavel.toLocaleLowerCase()
+  );
+  if (jaExiste) {
+    definirStatus(`Já existe um responsável com o nome "${responsavel}".`, "error");
+    return;
+  }
+
+  const modelo = database.find(registro =>
+    registro.Responsavel && registro.Responsavel !== "COMPARTILHADO"
+  );
+  if (!modelo) {
+    definirStatus("Não há lançamentos de referência para criar um novo responsável.", "error");
+    return;
+  }
+
+  const registrosModelo = database.filter(registro => registro.Responsavel === modelo.Responsavel);
+  const novosRegistros = registrosModelo.map(registro => ({
+    ...registro,
+    ID: null,
+    Responsavel: responsavel,
+    "Valor-Base": 0
+  }));
+  database.push(...novosRegistros);
+  novosRegistros.forEach(registro => {
+    estadoApp.lancamentosPendentes.set(chaveRegistro(registro), registro);
+  });
+  estadoApp.responsaveisForaDoCalculo.delete(responsavel);
+
+  document.getElementById("novoResponsavelDialog").close();
+  document.getElementById("novoResponsavelForm").reset();
+  renderizarTudo();
+  atualizarBotaoSalvar();
+  atualizarStatusPendencias();
+  abrirEditorResponsavel(responsavel);
+}
+
 function removerResponsavelLocal(responsavel) {
   estadoApp.responsaveisForaDoCalculo.delete(responsavel);
+  estadoApp.detalhesCards.delete(`${responsavel}:lancamentos`);
+  estadoApp.detalhesCards.delete(`${responsavel}:patronal`);
+  const registrosRemovidos = estadoApp.dataset["Database-Finance"]
+    .filter(registro => registro.Responsavel === responsavel);
+  registrosRemovidos.forEach(registro => {
+    estadoApp.lancamentosDesmarcados.delete(chaveLancamentoFront(registro));
+  });
   estadoApp.dataset["Database-Finance"] = estadoApp.dataset["Database-Finance"]
     .filter(registro => registro.Responsavel !== responsavel);
   estadoApp.dataset["Calendario-Excecoes"] = estadoApp.dataset["Calendario-Excecoes"]
@@ -214,7 +299,6 @@ function excluirResponsavel(responsavel) {
   if (!confirmado) return;
 
   estadoApp.responsaveisExcluidos.push(responsavel);
-  estadoApp.responsaveisEditando.delete(responsavel);
   removerResponsavelLocal(responsavel);
   renderizarTudo();
   atualizarBotaoSalvar();
@@ -223,26 +307,8 @@ function excluirResponsavel(responsavel) {
 
 function criarCardResponsavel(responsavel, dados, template, index) {
   const card = document.importNode(template.content, true).firstElementChild;
-  const editor = card.querySelector(".card-editor");
-  const form = card.querySelector(".dynamic-form");
-  const editing = estadoApp.responsaveisEditando.has(responsavel);
 
   card.querySelector(".responsavel-name").textContent = responsavel;
-  card.querySelector(".responsavel-totais").replaceChildren();
-
-  const totais = Object.entries(dados.totais || {});
-  const saldoLivre = totais.find(([titulo]) => titulo === "Saldo livre");
-  if (saldoLivre) {
-    card.querySelector(".responsavel-totais").append(
-      criarMetricCard(saldoLivre[0], saldoLivre[1], true)
-    );
-  }
-
-  totais
-    .filter(([titulo]) => titulo !== "Saldo livre")
-    .forEach(([titulo, valor]) => {
-      card.querySelector(".responsavel-totais").append(criarMetricCard(titulo, valor));
-    });
 
   const itens = dados.itens || [];
   renderizarItensResponsavel(
@@ -261,26 +327,34 @@ function criarCardResponsavel(responsavel, dados, template, index) {
     else estadoApp.responsaveisForaDoCalculo.add(responsavel);
     renderizarSimulacao();
   });
-  editor.hidden = !editing;
-  renderizarFormularioResponsavel(form, responsavel);
 
   const editButton = card.querySelector(".btn-editar");
-  editButton.setAttribute("aria-expanded", String(editing));
   editButton.setAttribute("aria-label", `Editar ${responsavel}`);
-  editButton.addEventListener("click", () => {
-    if (estadoApp.responsaveisEditando.has(responsavel)) {
-      estadoApp.responsaveisEditando.delete(responsavel);
-    } else {
-      estadoApp.responsaveisEditando.add(responsavel);
-    }
-    renderizarSimulacao();
-  });
+  editButton.addEventListener("click", () => abrirEditorResponsavel(responsavel));
 
   const deleteButton = card.querySelector(".btn-excluir");
   deleteButton.setAttribute("aria-label", `Excluir ${responsavel}`);
   deleteButton.addEventListener("click", () => excluirResponsavel(responsavel));
 
-  card.querySelector(".responsavel-itens").open = true;
+  const detalhes = [
+    [card.querySelector(".responsavel-itens"), `${responsavel}:lancamentos`, true],
+    [card.querySelector(".patronal-itens"), `${responsavel}:patronal`, false]
+  ];
+  detalhes.forEach(([elemento, chave, padrao]) => {
+    elemento.open = estadoApp.detalhesCards.has(chave)
+      ? estadoApp.detalhesCards.get(chave)
+      : padrao;
+  });
+  const totais = dados.totais || {};
+  const totaisContainer = card.querySelector(".responsavel-totais");
+  [
+    ["Custo trabalhista", false],
+    ["Salário bruto", false],
+    ["Salário líquido", false],
+    ["Saldo livre", true]
+  ].forEach(([titulo, destaque]) => {
+    totaisContainer.append(criarMetricCard(titulo, totais[titulo] || 0, destaque));
+  });
   card.dataset.cardIndex = String(index);
   return card;
 }
@@ -291,6 +365,17 @@ function renderizarComparativo(sim) {
   const template = document.getElementById("responsavelTemplate");
   const responsaveis = obterResponsaveis(sim);
 
+  container.querySelectorAll(".responsavel-card").forEach(card => {
+    const nome = card.querySelector(".responsavel-name").textContent;
+    estadoApp.detalhesCards.set(
+      `${nome}:lancamentos`,
+      card.querySelector(".responsavel-itens").open
+    );
+    estadoApp.detalhesCards.set(
+      `${nome}:patronal`,
+      card.querySelector(".patronal-itens").open
+    );
+  });
   container.replaceChildren();
   emptyState.hidden = responsaveis.length > 0;
 
@@ -304,19 +389,40 @@ function atualizarMeta(simAtual) {
   const sim = simAtual || calcularSimulacaoFront(estadoApp.dataset, opcoesCalculo());
   const box = document.getElementById("resultadoMetaBox");
   const sobra = sim.compartilhado.sobraMensal;
+  const metaInput = document.getElementById("metaValorInput");
+  const mesesInput = document.getElementById("mesesMetaInput");
 
-  if (!estadoApp.metaValor || estadoApp.metaValor <= 0) {
-    box.textContent = `Sobra mensal estimada: ${formatarMoeda(sobra)} · Em ${estadoApp.mesesProjecao} meses: ${formatarMoeda(sim.compartilhado.sobraProjetada)}.`;
+  if (estadoApp.metaOrigem === "valor" && estadoApp.metaValor !== null) {
+    estadoApp.mesesMeta = estadoApp.metaValor <= 0
+      ? 0
+      : sobra > 0 ? Math.ceil(estadoApp.metaValor / sobra) : null;
+  } else if (estadoApp.metaOrigem === "meses" && estadoApp.mesesMeta !== null) {
+    estadoApp.metaValor = Number(Math.max(0, sobra * estadoApp.mesesMeta).toFixed(2));
+  }
+
+  metaInput.value = estadoApp.metaValor === null ? "" : String(estadoApp.metaValor);
+  mesesInput.value = estadoApp.mesesMeta === null ? "" : String(estadoApp.mesesMeta);
+  document.getElementById("projecaoCompartilhada").textContent =
+    `Projeção em ${estadoApp.mesesProjecao} meses: ${formatarMoeda(sim.compartilhado.sobraProjetada)}.`;
+
+  if (estadoApp.metaOrigem === null) {
+    box.textContent = "Informe uma meta ou um prazo para calcular o outro valor.";
     return;
   }
 
   if (sobra <= 0) {
-    box.textContent = `Com a sobra mensal atual (${formatarMoeda(sobra)}), a meta de ${formatarMoeda(estadoApp.metaValor)} não avança positivamente.`;
+    box.textContent = `A sobra mensal atual (${formatarMoeda(sobra)}) não permite acumular uma meta positiva.`;
     return;
   }
 
-  const mesesNecessarios = Math.ceil(estadoApp.metaValor / sobra);
-  box.textContent = `Para atingir ${formatarMoeda(estadoApp.metaValor)} com sobra de ${formatarMoeda(sobra)}/mês, você leva cerca de ${mesesNecessarios} ${mesesNecessarios === 1 ? "mês" : "meses"}.`;
+  if (estadoApp.metaOrigem === "valor") {
+    const prazo = estadoApp.mesesMeta || 0;
+    box.textContent = `Com sobra de ${formatarMoeda(sobra)}/mês, a meta de ${formatarMoeda(estadoApp.metaValor)} será atingida em cerca de ${prazo} ${prazo === 1 ? "mês" : "meses"}.`;
+    return;
+  }
+
+  const meses = estadoApp.mesesMeta || 0;
+  box.textContent = `Com sobra de ${formatarMoeda(sobra)}/mês, em ${meses} ${meses === 1 ? "mês" : "meses"} você acumulará ${formatarMoeda(estadoApp.metaValor)}.`;
 }
 
 function renderizarLista(container, itens, formatarItem, vazio) {
@@ -435,6 +541,9 @@ async function carregarDados(confirmarDescarte = true) {
     const resultado = await buscarDadosPlanilha();
     estadoApp.dataset = resultado.data;
     estadoApp.origem = resultado.origem;
+    estadoApp.responsaveisForaDoCalculo.clear();
+    estadoApp.lancamentosDesmarcados.clear();
+    estadoApp.detalhesCards.clear();
     limparDatasetParaUsoLocal();
     limparAlteracoesPendentes();
     definirStatus(resultado.origem === "sheets"
@@ -480,6 +589,9 @@ async function salvarAlteracoes() {
       const resultado = await buscarDadosPlanilha();
       estadoApp.dataset = resultado.data;
       estadoApp.origem = resultado.origem;
+      estadoApp.responsaveisForaDoCalculo.clear();
+      estadoApp.lancamentosDesmarcados.clear();
+      estadoApp.detalhesCards.clear();
       limparDatasetParaUsoLocal();
       definirStatus("Alterações salvas e confirmadas na planilha.");
     } catch (erroAtualizacao) {
@@ -528,7 +640,44 @@ function iniciarApp() {
 
   document.getElementById("metaValorInput").addEventListener("input", event => {
     estadoApp.metaValor = event.target.value === "" ? null : Number(event.target.value);
+    estadoApp.metaOrigem = estadoApp.metaValor === null
+      ? estadoApp.mesesMeta === null ? null : "meses"
+      : "valor";
     atualizarMeta();
+  });
+
+  document.getElementById("mesesMetaInput").addEventListener("input", event => {
+    estadoApp.mesesMeta = event.target.value === "" ? null : Number(event.target.value);
+    estadoApp.metaOrigem = estadoApp.mesesMeta === null
+      ? estadoApp.metaValor === null ? null : "valor"
+      : "meses";
+    atualizarMeta();
+  });
+
+  const responsavelDialog = document.getElementById("responsavelDialog");
+  document.getElementById("responsavelEditorForm").addEventListener("submit", event => {
+    event.preventDefault();
+  });
+  document.getElementById("btnFecharResponsavelDialog").addEventListener("click", () => {
+    responsavelDialog.close();
+  });
+
+  const novoResponsavelDialog = document.getElementById("novoResponsavelDialog");
+  const novoResponsavelForm = document.getElementById("novoResponsavelForm");
+  document.getElementById("btnAdicionarResponsavel").addEventListener("click", () => {
+    novoResponsavelForm.reset();
+    novoResponsavelDialog.showModal();
+    novoResponsavelForm.elements.Responsavel.focus();
+  });
+  document.getElementById("btnFecharNovoResponsavelDialog").addEventListener("click", () => {
+    novoResponsavelDialog.close();
+  });
+  document.querySelector(".btn-cancelar-novo-responsavel").addEventListener("click", () => {
+    novoResponsavelDialog.close();
+  });
+  novoResponsavelForm.addEventListener("submit", event => {
+    event.preventDefault();
+    adicionarResponsavel(novoResponsavelForm.elements.Responsavel.value);
   });
 
   atualizarBotaoSalvar();

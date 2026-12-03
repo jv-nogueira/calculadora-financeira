@@ -64,25 +64,36 @@ function casaPadraoFront(categoria, padrao) {
   return cat === pat;
 }
 
+function chaveLancamentoFront(item) {
+  return item.ID !== null && item.ID !== undefined
+    ? `id:${item.ID}`
+    : `novo:${item.Responsavel}:${item.Categoria}:${item.Despesas || ""}`;
+}
+
 function calcularSimulacaoFront(dataset, opts = {}) {
   const diasUteis = Number(opts.diasUteis) || 22;
   const mesesProjecao = Number(opts.mesesProjecao) || 12;
 
-  const database = dataset["Database-Finance"] || [];
+  const databaseCompleto = dataset["Database-Finance"] || [];
+  const lancamentosDesmarcados = new Set(opts.lancamentosDesmarcados || []);
+  const estaSelecionado = item => !lancamentosDesmarcados.has(chaveLancamentoFront(item));
+  const database = databaseCompleto.filter(estaSelecionado);
   const somaRegras = dataset["Soma"] || [];
   const calendario = dataset["Calendario-Excecoes"] || [];
   const coparticipacao = dataset["Coparticipacao"] || [];
 
   const responsaveis = Array.from(
-    new Set(database.map(r => r.Responsavel).filter(r => r && r !== "COMPARTILHADO"))
+    new Set(databaseCompleto.map(r => r.Responsavel).filter(r => r && r !== "COMPARTILHADO"))
   );
   const responsaveisIncluidos = new Set(opts.responsaveisIncluidos || responsaveis);
 
   const individuais = {};
 
   responsaveis.forEach(resp => {
+    const todosItensResp = databaseCompleto.filter(r => r.Responsavel === resp);
     const itensResp = database.filter(r => r.Responsavel === resp);
-    const porCategoria = {};
+    let porCategoria = {};
+    const valoresPorLancamento = new Map();
 
     const horasExtra = calendario
       .filter(c => c.Responsavel === resp && String(c["Tipo-Dia"] || "").toUpperCase() === "PLANTAO")
@@ -98,6 +109,13 @@ function calcularSimulacaoFront(dataset, opts = {}) {
       }, 0);
 
     for (let passo = 0; passo < 3; passo++) {
+      const categoriasPasso = { ...porCategoria };
+      const categoriasRecalculadas = new Set();
+      const categoriasSelecionadas = new Set(itensResp.map(item => item.Categoria));
+      todosItensResp.forEach(item => {
+        if (!categoriasSelecionadas.has(item.Categoria)) categoriasPasso[item.Categoria] = 0;
+      });
+
       itensResp.forEach(item => {
         const cat = item.Categoria;
         const tipo = String(item["Tipo-Calculo"] || "FIXO").trim().toUpperCase();
@@ -125,16 +143,16 @@ function calcularSimulacaoFront(dataset, opts = {}) {
         } else if (tipo === "DIAS-UTEIS-VR") {
           valor = (baseVal || 0) * diasUteis;
         } else if (tipo === "DIAS-UTEIS-VT") {
-          const descVt = Math.abs(porCategoria["Desconto-Holerite-VT"] || 0);
+          const descVt = Math.abs(categoriasPasso["Desconto-Holerite-VT"] || 0);
           valor = ((baseVal || 0) * diasUteis) + descVt;
         } else if (tipo === "FAIXAS-INSS") {
           const refs = refTexto ? refTexto.split(",").map(s => s.trim()) : ["Provento-Salario"];
-          const somaBase = refs.reduce((acc, rName) => acc + Math.abs(porCategoria[rName] || 0), 0);
+          const somaBase = refs.reduce((acc, rName) => acc + Math.abs(categoriasPasso[rName] || 0), 0);
           valor = calcularInssFront(somaBase);
         } else if (tipo === "PERCENTUAL" || tipo === "DIVISOR" || tipo === "MULTIPLICA") {
           if (refTexto && !refTexto.startsWith("Aba-")) {
             const refs = refTexto.split(",").map(s => s.trim());
-            const somaRefs = refs.reduce((acc, rName) => acc + Math.abs(porCategoria[rName] || 0), 0);
+            const somaRefs = refs.reduce((acc, rName) => acc + Math.abs(categoriasPasso[rName] || 0), 0);
             if (tipo === "PERCENTUAL") valor = somaRefs * (baseVal || 0);
             else if (tipo === "DIVISOR") valor = (baseVal || 1) !== 0 ? somaRefs / (baseVal || 1) : 0;
             else if (tipo === "MULTIPLICA") valor = somaRefs * (baseVal || 0);
@@ -145,8 +163,15 @@ function calcularSimulacaoFront(dataset, opts = {}) {
 
         valor = aplicarSecundarioFront(valor, item["Tipo-Calculo-2"], item["Valor-Base-2"]);
         if (cat.startsWith("Desconto-") && valor > 0) valor = -valor;
-        porCategoria[cat] = Number(valor.toFixed(2));
+        if (!categoriasRecalculadas.has(cat)) {
+          categoriasPasso[cat] = 0;
+          categoriasRecalculadas.add(cat);
+        }
+        valor = Number(valor.toFixed(2));
+        categoriasPasso[cat] = Number(((categoriasPasso[cat] || 0) + valor).toFixed(2));
+        valoresPorLancamento.set(chaveLancamentoFront(item), valor);
       });
+      porCategoria = categoriasPasso;
     }
 
     const totais = {};
@@ -166,25 +191,38 @@ function calcularSimulacaoFront(dataset, opts = {}) {
         totais[regra.Titulo] = Number(somaEscopo.toFixed(2));
       });
 
-    const itens = itensResp.map(item => ({
+    const itens = todosItensResp.map(item => ({
       ID: item.ID,
+      Responsavel: item.Responsavel,
       Categoria: item.Categoria,
       Despesas: item.Despesas,
-      ValorCalculado: porCategoria[item.Categoria] || 0
+      ValorCalculado: estaSelecionado(item)
+        ? valoresPorLancamento.get(chaveLancamentoFront(item)) || 0
+        : 0,
+      Incluido: estaSelecionado(item)
     }));
 
     individuais[resp] = { responsavel: resp, porCategoria, totais, itens };
   });
 
-  const casaItens = database.filter(r => r.Responsavel === "COMPARTILHADO");
+  const casaItens = databaseCompleto.filter(r => r.Responsavel === "COMPARTILHADO");
   let totalDescontoCasa = 0;
   const detalhesCasa = casaItens.map(item => {
-    let v = normalizarNumeroFront(item["Valor-Base"]) || 0;
-    v = aplicarSecundarioFront(v, item["Tipo-Calculo-2"], item["Valor-Base-2"]);
-    if (v > 0) v = -v;
+    let v = estaSelecionado(item) ? normalizarNumeroFront(item["Valor-Base"]) || 0 : 0;
+    if (estaSelecionado(item)) {
+      v = aplicarSecundarioFront(v, item["Tipo-Calculo-2"], item["Valor-Base-2"]);
+      if (v > 0) v = -v;
+    }
     const arred = Number(v.toFixed(2));
     totalDescontoCasa += arred;
-    return { ID: item.ID, Categoria: item.Categoria, Despesas: item.Despesas, ValorCalculado: arred };
+    return {
+      ID: item.ID,
+      Responsavel: item.Responsavel,
+      Categoria: item.Categoria,
+      Despesas: item.Despesas,
+      ValorCalculado: arred,
+      Incluido: estaSelecionado(item)
+    };
   });
   totalDescontoCasa = Number(totalDescontoCasa.toFixed(2));
 

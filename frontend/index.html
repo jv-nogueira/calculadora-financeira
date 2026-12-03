@@ -29,26 +29,47 @@
           <h2 id="comparisonTitle">Responsáveis</h2>
           <p>Desmarque um responsável para zerar sua contribuição no cálculo geral. Use o lápis para editar.</p>
         </div>
+        <button id="btnAdicionarResponsavel" type="button" class="btn btn-secondary">Adicionar responsável</button>
       </div>
       <div id="responsaveisContainer" class="compare-grid"></div>
       <p id="emptyState" class="empty-state" hidden>Nenhum responsável ativo encontrado na planilha.</p>
+    </section>
+
+    <section class="panel shared-house-panel" aria-labelledby="sharedHouseTitle">
+      <div class="section-heading">
+        <div>
+          <h2 id="sharedHouseTitle">Descontos de casa</h2>
+          <p>Desmarque um lançamento para excluí-lo dos valores desta tela. Essa seleção não é salva na planilha.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Incluir</th><th>Categoria</th><th>Descrição</th><th>Calculado</th></tr></thead>
+          <tbody id="sharedHouseItems"></tbody>
+        </table>
+      </div>
+      <div id="sharedTotals" class="summary-grid"></div>
     </section>
 
     <section class="panel summary-panel" aria-labelledby="summaryTitle">
       <div class="section-heading">
         <div>
           <h2 id="summaryTitle">Resumo compartilhado</h2>
-          <p>O saldo livre soma os valores dos responsáveis selecionados.</p>
+          <p>Informe uma meta ou um prazo; o outro campo será calculado com base na sobra mensal.</p>
         </div>
       </div>
-      <div id="sharedSummary" class="summary-grid"></div>
       <div class="simulador-meta">
         <label>
           Meta / objetivo (R$)
           <input id="metaValorInput" type="number" step="50" min="0" placeholder="Ex.: 15000" />
         </label>
-        <div id="resultadoMetaBox" class="meta-box">Informe uma meta para estimar quando ela será atingida.</div>
+        <label>
+          Meses
+          <input id="mesesMetaInput" type="number" step="1" min="0" placeholder="Ex.: 12" />
+        </label>
       </div>
+      <div id="resultadoMetaBox" class="meta-box">Informe uma meta ou um prazo para calcular o outro valor.</div>
+      <p id="projecaoCompartilhada" class="projection-note"></p>
     </section>
 
     <details class="panel collapsible-panel">
@@ -104,7 +125,7 @@
       <header class="responsavel-card-header">
         <h3 class="responsavel-name"></h3>
         <div class="card-actions">
-          <button type="button" class="btn btn-icon btn-editar" aria-expanded="false" title="Editar responsável">✎</button>
+          <button type="button" class="btn btn-icon btn-editar" aria-haspopup="dialog" title="Editar responsável">✎</button>
           <button type="button" class="btn btn-icon btn-excluir" title="Excluir responsável">×</button>
         </div>
       </header>
@@ -112,31 +133,53 @@
         <input type="checkbox" class="responsavel-incluir" checked />
         Incluir no cálculo geral
       </label>
-      <div class="responsavel-totais"></div>
       <details class="responsavel-itens">
         <summary>Ver lançamentos</summary>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Categoria</th><th>Descrição</th><th>Calculado</th></tr></thead>
+            <thead><tr><th>Incluir</th><th>Categoria</th><th>Descrição</th><th>Calculado</th></tr></thead>
             <tbody class="responsavel-itens-body"></tbody>
           </table>
         </div>
-        <details class="patronal-itens">
-          <summary>Lançamentos Patronal</summary>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Categoria</th><th>Descrição</th><th>Calculado</th></tr></thead>
-              <tbody class="patronal-itens-body"></tbody>
-            </table>
-          </div>
-        </details>
       </details>
-      <section class="card-editor" hidden>
-        <h4>Editar dados deste responsável</h4>
-        <form class="dynamic-form"></form>
-      </section>
+      <details class="patronal-itens">
+        <summary>Lançamentos Patronal</summary>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Incluir</th><th>Categoria</th><th>Descrição</th><th>Calculado</th></tr></thead>
+            <tbody class="patronal-itens-body"></tbody>
+          </table>
+        </div>
+      </details>
+      <div class="responsavel-totais"></div>
     </article>
   </template>
+
+  <dialog id="responsavelDialog" class="modal-dialog" aria-labelledby="responsavelDialogTitle">
+    <div class="modal-header">
+      <h2 id="responsavelDialogTitle"></h2>
+      <button id="btnFecharResponsavelDialog" type="button" class="btn btn-icon" aria-label="Fechar edição">×</button>
+    </div>
+    <p>As alterações ficam pendentes até serem salvas.</p>
+    <form id="responsavelEditorForm" class="dynamic-form"></form>
+  </dialog>
+
+  <dialog id="novoResponsavelDialog" class="modal-dialog" aria-labelledby="novoResponsavelTitle">
+    <form id="novoResponsavelForm">
+      <div class="modal-header">
+        <h2 id="novoResponsavelTitle">Adicionar responsável</h2>
+        <button id="btnFecharNovoResponsavelDialog" type="button" class="btn btn-icon" aria-label="Fechar">×</button>
+      </div>
+      <label>
+        Nome do responsável
+        <input name="Responsavel" type="text" maxlength="100" required />
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost btn-cancelar-novo-responsavel">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Adicionar card</button>
+      </div>
+    </form>
+  </dialog>
 
   <script src="js/api.js"></script>
   <script src="js/formBuilder.js"></script>

@@ -8,3 +8,4 @@ Sugestão de sequência para você versionar o projeto com autonomia e clareza:
 4. `feat(ui): criar formulario dinamico orientado por config-form e calendario`
 5. `feat(sim): adicionar visao individual, compartilhada e simulador de meses/objetivos`
 6. `feat(extras): integrar calendario de excecoes (>6h almoço) e coparticipacao`
+7. `feat(ui): organizar resumo compartilhado, modais e seleção de lançamentos`

@@ -32,7 +32,10 @@ function definirStatus(mensagem, tipo = "info") {
 function bloquearEdicao(bloqueada) {
   document.getElementById("responsaveisContainer").inert = bloqueada;
   document.getElementById("responsavelDialog").inert = bloqueada;
+  document.getElementById("sharedHousePanel").inert = bloqueada;
+  document.getElementById("sharedHouseDialog").inert = bloqueada;
   document.getElementById("btnAdicionarResponsavel").disabled = bloqueada;
+  document.getElementById("btnEditarDescontosCasa").disabled = bloqueada;
   document.querySelectorAll(".collapsible-panel").forEach(painel => {
     painel.inert = bloqueada;
   });
@@ -183,12 +186,81 @@ function renderizarItensResponsavel(tbody, itens) {
     selectionCell.appendChild(checkbox);
     row.append(
       selectionCell,
-      criarCelula(item.Categoria),
       criarCelula(item.Despesas),
       criarCelula(formatarMoeda(item.ValorCalculado))
     );
     tbody.appendChild(row);
   });
+}
+
+function renderizarEditorDescontosCasa() {
+  const form = document.getElementById("sharedHouseEditorForm");
+  const itens = estadoApp.dataset["Database-Finance"]
+    .filter(registro => registro.Responsavel === "COMPARTILHADO");
+  form.replaceChildren();
+
+  if (!itens.length) {
+    form.textContent = "Nenhum desconto de casa para editar.";
+    return;
+  }
+
+  itens.forEach(registro => {
+    let registroAtualizado = { ...registro };
+    const card = document.createElement("div");
+    card.className = "field-card";
+
+    const titulo = document.createElement("strong");
+    titulo.className = "field-title";
+
+    const descricao = document.createElement("input");
+    descricao.type = "text";
+    descricao.value = registro.Despesas || "";
+    descricao.required = true;
+    const descricaoLabel = document.createElement("label");
+    descricaoLabel.append(document.createTextNode("Descrição"), descricao);
+
+    const valor = document.createElement("input");
+    valor.type = "number";
+    valor.min = "0";
+    valor.step = "0.01";
+    valor.required = true;
+    valor.value = String(Math.abs(normalizarNumeroFront(registro["Valor-Base"]) || 0));
+    const valorLabel = document.createElement("label");
+    valorLabel.append(document.createTextNode("Valor do desconto (R$)"), valor);
+
+    titulo.textContent = descricao.value || "Desconto de casa";
+    const salvarEdicao = () => {
+      if (!descricao.value.trim()) {
+        descricao.setCustomValidity("Informe uma descrição.");
+        descricao.reportValidity();
+        return;
+      }
+      descricao.setCustomValidity("");
+      if (!valor.checkValidity()) {
+        valor.reportValidity();
+        return;
+      }
+
+      registroAtualizado = {
+        ...registroAtualizado,
+        Despesas: descricao.value.trim(),
+        "Valor-Base": -Math.abs(Number(valor.value))
+      };
+      titulo.textContent = registroAtualizado.Despesas;
+      registrarAlteracaoLancamento(registroAtualizado);
+    };
+
+    descricao.addEventListener("input", () => descricao.setCustomValidity(""));
+    descricao.addEventListener("change", salvarEdicao);
+    valor.addEventListener("change", salvarEdicao);
+    card.append(titulo, descricaoLabel, valorLabel);
+    form.appendChild(card);
+  });
+}
+
+function abrirEditorDescontosCasa() {
+  renderizarEditorDescontosCasa();
+  document.getElementById("sharedHouseDialog").showModal();
 }
 
 function opcoesCalculo() {
@@ -661,6 +733,15 @@ function iniciarApp() {
   });
   document.getElementById("btnFecharResponsavelDialog").addEventListener("click", () => {
     responsavelDialog.close();
+  });
+
+  const sharedHouseDialog = document.getElementById("sharedHouseDialog");
+  document.getElementById("sharedHouseEditorForm").addEventListener("submit", event => {
+    event.preventDefault();
+  });
+  document.getElementById("btnEditarDescontosCasa").addEventListener("click", abrirEditorDescontosCasa);
+  document.getElementById("btnFecharSharedHouseDialog").addEventListener("click", () => {
+    sharedHouseDialog.close();
   });
 
   const novoResponsavelDialog = document.getElementById("novoResponsavelDialog");

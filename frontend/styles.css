@@ -315,6 +315,12 @@ summary {
   margin: 10px 14px 0;
 }
 
+.responsavel-itens > .patronal-itens {
+  margin: 10px 0 0 12px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+}
+
 .launch-checkbox {
   width: 16px;
   min-height: 16px;

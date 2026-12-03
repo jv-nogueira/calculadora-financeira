@@ -10,3 +10,4 @@ Sugestão de sequência para você versionar o projeto com autonomia e clareza:
 6. `feat(extras): integrar calendario de excecoes (>6h almoço) e coparticipacao`
 7. `feat(ui): organizar resumo compartilhado, modais e seleção de lançamentos`
 8. `feat(ui): persistir seleções pela coluna Check da planilha`
+9. `feat(ui): organizar lançamentos patronais e editar descontos de casa`

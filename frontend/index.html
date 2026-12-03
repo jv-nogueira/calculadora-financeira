@@ -35,16 +35,17 @@
       <p id="emptyState" class="empty-state" hidden>Nenhum responsável ativo encontrado na planilha.</p>
     </section>
 
-    <section class="panel shared-house-panel" aria-labelledby="sharedHouseTitle">
+    <section id="sharedHousePanel" class="panel shared-house-panel" aria-labelledby="sharedHouseTitle">
       <div class="section-heading">
         <div>
           <h2 id="sharedHouseTitle">Descontos de casa</h2>
           <p>As seleções vêm da coluna Check e são gravadas na planilha ao salvar as alterações.</p>
         </div>
+        <button id="btnEditarDescontosCasa" type="button" class="btn btn-icon" aria-haspopup="dialog" aria-label="Editar descontos de casa" title="Editar descontos de casa">✎</button>
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Check</th><th>Categoria</th><th>Descrição</th><th>Calculado</th></tr></thead>
+          <thead><tr><th>Check</th><th>Descrição</th><th>Calculado</th></tr></thead>
           <tbody id="sharedHouseItems"></tbody>
         </table>
       </div>
@@ -137,23 +138,32 @@
         <summary>Ver lançamentos</summary>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Check</th><th>Categoria</th><th>Descrição</th><th>Calculado</th></tr></thead>
+            <thead><tr><th>Check</th><th>Descrição</th><th>Calculado</th></tr></thead>
             <tbody class="responsavel-itens-body"></tbody>
           </table>
         </div>
-      </details>
-      <details class="patronal-itens">
-        <summary>Lançamentos Patronal</summary>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Check</th><th>Categoria</th><th>Descrição</th><th>Calculado</th></tr></thead>
-            <tbody class="patronal-itens-body"></tbody>
-          </table>
-        </div>
+        <details class="patronal-itens">
+          <summary>Lançamentos Patronal</summary>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Check</th><th>Descrição</th><th>Calculado</th></tr></thead>
+              <tbody class="patronal-itens-body"></tbody>
+            </table>
+          </div>
+        </details>
       </details>
       <div class="responsavel-totais"></div>
     </article>
   </template>
+
+  <dialog id="sharedHouseDialog" class="modal-dialog" aria-labelledby="sharedHouseDialogTitle">
+    <div class="modal-header">
+      <h2 id="sharedHouseDialogTitle">Editar descontos de casa</h2>
+      <button id="btnFecharSharedHouseDialog" type="button" class="btn btn-icon" aria-label="Fechar edição">×</button>
+    </div>
+    <p>As alterações ficam pendentes até serem salvas.</p>
+    <form id="sharedHouseEditorForm" class="dynamic-form"></form>
+  </dialog>
 
   <dialog id="responsavelDialog" class="modal-dialog" aria-labelledby="responsavelDialogTitle">
     <div class="modal-header">

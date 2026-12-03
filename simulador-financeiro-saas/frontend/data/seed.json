@@ -1,0 +1,992 @@
+{
+  "Database-Finance": [
+    {
+      "ID": 1,
+      "Responsavel": "João Vitor",
+      "Categoria": "Patronal-RAT",
+      "Despesas": "RAT (1%)",
+      "Tipo-Calculo": "PERCENTUAL",
+      "Valor-Base": "0,01",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Salario"
+    },
+    {
+      "ID": 2,
+      "Responsavel": "João Vitor",
+      "Categoria": "Patronal-Sistema-S",
+      "Despesas": "Sistema S (5,8%)",
+      "Tipo-Calculo": "PERCENTUAL",
+      "Valor-Base": "0,058",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Salario"
+    },
+    {
+      "ID": 3,
+      "Responsavel": "João Vitor",
+      "Categoria": "Patronal-INSS-Empregador",
+      "Despesas": "INSS empregador (20%)",
+      "Tipo-Calculo": "PERCENTUAL",
+      "Valor-Base": "0,2",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Salario"
+    },
+    {
+      "ID": 4,
+      "Responsavel": "João Vitor",
+      "Categoria": "Patronal-FGTS",
+      "Despesas": "FGTS",
+      "Tipo-Calculo": "PERCENTUAL",
+      "Valor-Base": "0,08",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Salario"
+    },
+    {
+      "ID": 5,
+      "Responsavel": "João Vitor",
+      "Categoria": "Patronal-Multa-rescisoria",
+      "Despesas": "Multa rescisória",
+      "Tipo-Calculo": "PERCENTUAL",
+      "Valor-Base": "0,04",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Patronal-FGTS"
+    },
+    {
+      "ID": 6,
+      "Responsavel": "João Vitor",
+      "Categoria": "Patronal-Plano-de-Saude",
+      "Despesas": "Plano de saúde",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "341",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 7,
+      "Responsavel": "João Vitor",
+      "Categoria": "Patronal-VT",
+      "Despesas": "Vale transporte",
+      "Tipo-Calculo": "DIAS-UTEIS-VT",
+      "Valor-Base": "5,4",
+      "Tipo-Calculo-2": "MULTIPLICA",
+      "Valor-Base-2": 2.0,
+      "Base-Referencia": "Desconto-VT"
+    },
+    {
+      "ID": 8,
+      "Responsavel": "João Vitor",
+      "Categoria": "Patronal-VR",
+      "Despesas": "Alimentação VR",
+      "Tipo-Calculo": "DIAS-UTEIS-VR",
+      "Valor-Base": "17,66",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 9,
+      "Responsavel": "João Vitor",
+      "Categoria": "Provento-Salario",
+      "Despesas": "Salário bruto",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "10,88",
+      "Tipo-Calculo-2": "MULTIPLICA",
+      "Valor-Base-2": 220.0,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 10,
+      "Responsavel": "João Vitor",
+      "Categoria": "Provento-Hora-Extra",
+      "Despesas": "Hora extra",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": null,
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Aba-CalendarioExcecoes"
+    },
+    {
+      "ID": 11,
+      "Responsavel": "João Vitor",
+      "Categoria": "Desconto-Holerite-INSS-Empregado",
+      "Despesas": "INSS empregado",
+      "Tipo-Calculo": "FAIXAS-INSS",
+      "Valor-Base": null,
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Salario"
+    },
+    {
+      "ID": 12,
+      "Responsavel": "João Vitor",
+      "Categoria": "Provento-Decimo",
+      "Despesas": "Décimo terceiro (1/12)",
+      "Tipo-Calculo": "DIVISOR",
+      "Valor-Base": "12",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Salario"
+    },
+    {
+      "ID": 13,
+      "Responsavel": "João Vitor",
+      "Categoria": "Provento-Ferias",
+      "Despesas": "Férias",
+      "Tipo-Calculo": "DIVISOR",
+      "Valor-Base": "12",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Salario"
+    },
+    {
+      "ID": 14,
+      "Responsavel": "João Vitor",
+      "Categoria": "Provento-Ferias-Terco",
+      "Despesas": "1/3 Férias",
+      "Tipo-Calculo": "DIVISOR",
+      "Valor-Base": "3",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Ferias"
+    },
+    {
+      "ID": 15,
+      "Responsavel": "João Vitor",
+      "Categoria": "Desconto-Individual-Dizimo",
+      "Despesas": "Dízimo para igreja (10%)",
+      "Tipo-Calculo": "PERCENTUAL",
+      "Valor-Base": "-0,1",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Salario, Provento-Hora-Extra"
+    },
+    {
+      "ID": 16,
+      "Responsavel": "João Vitor",
+      "Categoria": "Desconto-Holerite-VT",
+      "Despesas": "Vale transporte (6%)",
+      "Tipo-Calculo": "PERCENTUAL",
+      "Valor-Base": "-0,06",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Salario"
+    },
+    {
+      "ID": 17,
+      "Responsavel": "João Vitor",
+      "Categoria": "Desconto-Holerite-Coparticipacao",
+      "Despesas": "Plano de saúde",
+      "Tipo-Calculo": "PERCENTUAL",
+      "Valor-Base": "-0,3",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Aba-Coparticipacao"
+    },
+    {
+      "ID": 18,
+      "Responsavel": "João Vitor",
+      "Categoria": "Desconto-Holerite-Plano-Odonto",
+      "Despesas": "Plano odontológico",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "-11,52",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 19,
+      "Responsavel": "COMPARTILHADO",
+      "Categoria": "Desconto-Casa",
+      "Despesas": "Aluguel",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "-1100",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 20,
+      "Responsavel": "COMPARTILHADO",
+      "Categoria": "Desconto-Casa",
+      "Despesas": "Conta de água",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "-150",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 21,
+      "Responsavel": "COMPARTILHADO",
+      "Categoria": "Desconto-Casa",
+      "Despesas": "Conta de luz",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "-150",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 22,
+      "Responsavel": "COMPARTILHADO",
+      "Categoria": "Desconto-Casa",
+      "Despesas": "Internet",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "-130",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 23,
+      "Responsavel": "COMPARTILHADO",
+      "Categoria": "Desconto-Casa",
+      "Despesas": "Gás",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "-150",
+      "Tipo-Calculo-2": "DIVISOR",
+      "Valor-Base-2": 12.0,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 24,
+      "Responsavel": "João Vitor",
+      "Categoria": "Desconto-Individual",
+      "Despesas": "Dentista",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "-90",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 25,
+      "Responsavel": "João Vitor",
+      "Categoria": "Desconto-Individual",
+      "Despesas": "Academia",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "-40",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 26,
+      "Responsavel": "João Vitor",
+      "Categoria": "Desconto-Individual",
+      "Despesas": "Barbeiro",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "-35",
+      "Tipo-Calculo-2": "DIVISOR",
+      "Valor-Base-2": 2.0,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 27,
+      "Responsavel": "João Vitor",
+      "Categoria": "Desconto-Individual",
+      "Despesas": "Pré-pago da TIM",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "-20",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 28,
+      "Responsavel": "Taise",
+      "Categoria": "Patronal-RAT",
+      "Despesas": "RAT (1%)",
+      "Tipo-Calculo": "PERCENTUAL",
+      "Valor-Base": "0,01",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Salario, Provento-Gratificacao, Provento-Ajuda-de-custo"
+    },
+    {
+      "ID": 29,
+      "Responsavel": "Taise",
+      "Categoria": "Patronal-INSS-Empregador",
+      "Despesas": "INSS empregador (20%)",
+      "Tipo-Calculo": "PERCENTUAL",
+      "Valor-Base": "0,2",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Salario, Provento-Gratificacao, Provento-Ajuda-de-custo"
+    },
+    {
+      "ID": 30,
+      "Responsavel": "Taise",
+      "Categoria": "Patronal-FGTS",
+      "Despesas": "FGTS (8%)",
+      "Tipo-Calculo": "PERCENTUAL",
+      "Valor-Base": "0,08",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Salario, Provento-Gratificacao, Provento-Ajuda-de-custo"
+    },
+    {
+      "ID": 31,
+      "Responsavel": "Taise",
+      "Categoria": "Patronal-Multa-rescisoria",
+      "Despesas": "Multa rescisória",
+      "Tipo-Calculo": "PERCENTUAL",
+      "Valor-Base": "0,04",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Salario, Provento-Gratificacao, Provento-Ajuda-de-custo"
+    },
+    {
+      "ID": 32,
+      "Responsavel": "Taise",
+      "Categoria": "Patronal-Plano-de-Saude",
+      "Despesas": "Plano de saúde",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": null,
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 33,
+      "Responsavel": "Taise",
+      "Categoria": "Patronal-VT",
+      "Despesas": "Vale transporte",
+      "Tipo-Calculo": "DIAS-UTEIS-VT",
+      "Valor-Base": "5,3",
+      "Tipo-Calculo-2": "MULTIPLICA",
+      "Valor-Base-2": 2.0,
+      "Base-Referencia": "Desconto-VT"
+    },
+    {
+      "ID": 34,
+      "Responsavel": "Taise",
+      "Categoria": "Patronal-VR",
+      "Despesas": "Alimentação VR",
+      "Tipo-Calculo": "DIAS-UTEIS-VR",
+      "Valor-Base": "53,33",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 35,
+      "Responsavel": "Taise",
+      "Categoria": "Patronal-VA",
+      "Despesas": "Alimentação VA",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "924,47",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 36,
+      "Responsavel": "Taise",
+      "Categoria": "Patronal-Previdencia-Privada",
+      "Despesas": "Previdência privada",
+      "Tipo-Calculo": "MULTIPLICA",
+      "Valor-Base": "-2",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Desconto-Previdencia-Privada"
+    },
+    {
+      "ID": 37,
+      "Responsavel": "Taise",
+      "Categoria": "Patronal-Pos-Graduacao",
+      "Despesas": "Bolsa Auxílio (pós graduação)",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "468,03",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 38,
+      "Responsavel": "Taise",
+      "Categoria": "Provento-Salario",
+      "Despesas": "Salário bruto",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "3378,82",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 39,
+      "Responsavel": "Taise",
+      "Categoria": "Provento-Gratificacao",
+      "Despesas": "Gratificação",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "804,91",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 40,
+      "Responsavel": "Taise",
+      "Categoria": "Provento-Ajuda-de-custo",
+      "Despesas": "Ajuda custo",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "380,62",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 41,
+      "Responsavel": "Taise",
+      "Categoria": "Desconto-Holerite-INSS-Empregado",
+      "Despesas": "INSS empregado",
+      "Tipo-Calculo": "FAIXAS-INSS",
+      "Valor-Base": null,
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Salario, Provento-Gratificacao, Provento-Ajuda-de-custo"
+    },
+    {
+      "ID": 42,
+      "Responsavel": "Taise",
+      "Categoria": "Provento-PLR",
+      "Despesas": "PLR",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "19000",
+      "Tipo-Calculo-2": "DIVISOR",
+      "Valor-Base-2": 12.0,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 43,
+      "Responsavel": "Taise",
+      "Categoria": "Provento-Decimo",
+      "Despesas": "Décimo terceiro (1/12)",
+      "Tipo-Calculo": "DIVISOR",
+      "Valor-Base": "12",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Salario, Provento-Gratificacao, Provento-Ajuda-de-custo"
+    },
+    {
+      "ID": 44,
+      "Responsavel": "Taise",
+      "Categoria": "Provento-Ferias",
+      "Despesas": "Férias",
+      "Tipo-Calculo": "DIVISOR",
+      "Valor-Base": "12",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Salario, Provento-Gratificacao, Provento-Ajuda-de-custo"
+    },
+    {
+      "ID": 45,
+      "Responsavel": "Taise",
+      "Categoria": "Provento-Ferias-Terco",
+      "Despesas": "1/3 Férias",
+      "Tipo-Calculo": "DIVISOR",
+      "Valor-Base": "3",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Ferias"
+    },
+    {
+      "ID": 46,
+      "Responsavel": "Taise",
+      "Categoria": "Desconto-Individual-Dizimo",
+      "Despesas": "Dízimo para igreja (10%)",
+      "Tipo-Calculo": "PERCENTUAL",
+      "Valor-Base": "-0,1",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Salario, Provento-Gratificacao, Provento-Ajuda-de-custo"
+    },
+    {
+      "ID": 47,
+      "Responsavel": "Taise",
+      "Categoria": "Desconto-Holerite-VT",
+      "Despesas": "Vale transporte (4%)",
+      "Tipo-Calculo": "PERCENTUAL",
+      "Valor-Base": "-0,04",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Provento-Salario"
+    },
+    {
+      "ID": 48,
+      "Responsavel": "Taise",
+      "Categoria": "Desconto-Holerite-Coparticipacao",
+      "Despesas": "Plano de saúde",
+      "Tipo-Calculo": "PERCENTUAL",
+      "Valor-Base": "-0,3",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": "Aba-Coparticipacao"
+    },
+    {
+      "ID": 49,
+      "Responsavel": "Taise",
+      "Categoria": "Desconto-Holerite-Plano-Odonto",
+      "Despesas": "Plano odontológico",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "-4,67",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 50,
+      "Responsavel": "Taise",
+      "Categoria": "Desconto-Holerite-Seguro-de-Vida",
+      "Despesas": "Seguro de vida",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "-4,32",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    },
+    {
+      "ID": 51,
+      "Responsavel": "Taise",
+      "Categoria": "Desconto-Holerite-Previdencia-Privada",
+      "Despesas": "Previdência privada",
+      "Tipo-Calculo": "FIXO",
+      "Valor-Base": "-91,29",
+      "Tipo-Calculo-2": null,
+      "Valor-Base-2": null,
+      "Base-Referencia": null
+    }
+  ],
+  "Config-Form": [
+    {
+      "View": 1,
+      "Categoria": "Patronal-RAT",
+      "Form": "oculta",
+      "Opcoes-Calculo-2": "PERCENTUAL"
+    },
+    {
+      "View": 1,
+      "Categoria": "Patronal-Sistema-S",
+      "Form": "opcional",
+      "Opcoes-Calculo-2": "PERCENTUAL"
+    },
+    {
+      "View": 1,
+      "Categoria": "Patronal-INSS-Empregador",
+      "Form": "oculta",
+      "Opcoes-Calculo-2": "PERCENTUAL"
+    },
+    {
+      "View": 1,
+      "Categoria": "Patronal-FGTS",
+      "Form": "oculta",
+      "Opcoes-Calculo-2": "PERCENTUAL"
+    },
+    {
+      "View": 1,
+      "Categoria": "Patronal-Multa-rescisoria",
+      "Form": "oculta",
+      "Opcoes-Calculo-2": "PERCENTUAL"
+    },
+    {
+      "View": 1,
+      "Categoria": "Patronal-Plano-de-Saude",
+      "Form": "opcional",
+      "Opcoes-Calculo-2": "FIXO"
+    },
+    {
+      "View": 1,
+      "Categoria": "Patronal-VT",
+      "Form": "oculta",
+      "Opcoes-Calculo-2": "DIAS-UTEIS-VT"
+    },
+    {
+      "View": 1,
+      "Categoria": "Patronal-VR",
+      "Form": "oculta",
+      "Opcoes-Calculo-2": "DIAS-UTEIS-VR"
+    },
+    {
+      "View": 1,
+      "Categoria": "Patronal-VA",
+      "Form": "opcional",
+      "Opcoes-Calculo-2": "FIXO"
+    },
+    {
+      "View": 1,
+      "Categoria": "Patronal-Previdencia-Privada",
+      "Form": "oculta",
+      "Opcoes-Calculo-2": "MULTIPLICA"
+    },
+    {
+      "View": 1,
+      "Categoria": "Patronal-Pos-Graduacao",
+      "Form": "opcional",
+      "Opcoes-Calculo-2": "FIXO"
+    },
+    {
+      "View": 2,
+      "Categoria": "Provento-Salario",
+      "Form": "requerido",
+      "Opcoes-Calculo-2": "FIXO | MULTIPLICA"
+    },
+    {
+      "View": 2,
+      "Categoria": "Provento-Hora-Extra",
+      "Form": "oculta",
+      "Opcoes-Calculo-2": "FIXO"
+    },
+    {
+      "View": 2,
+      "Categoria": "Provento-Gratificacao",
+      "Form": "opcional",
+      "Opcoes-Calculo-2": "FIXO"
+    },
+    {
+      "View": 2,
+      "Categoria": "Provento-Ajuda-de-custo",
+      "Form": "opcional",
+      "Opcoes-Calculo-2": "FIXO"
+    },
+    {
+      "View": 2,
+      "Categoria": "Provento-PLR",
+      "Form": "opcional",
+      "Opcoes-Calculo-2": "DIVISOR"
+    },
+    {
+      "View": 2,
+      "Categoria": "Provento-Decimo",
+      "Form": "oculta",
+      "Opcoes-Calculo-2": "DIVISOR"
+    },
+    {
+      "View": 2,
+      "Categoria": "Provento-Ferias",
+      "Form": "oculta",
+      "Opcoes-Calculo-2": "DIVISOR"
+    },
+    {
+      "View": 2,
+      "Categoria": "Provento-Ferias-Terco",
+      "Form": "oculta",
+      "Opcoes-Calculo-2": "DIVISOR"
+    },
+    {
+      "View": 2,
+      "Categoria": "Desconto-Holerite-INSS-Empregado",
+      "Form": "oculta",
+      "Opcoes-Calculo-2": "FAIXAS-INSS"
+    },
+    {
+      "View": 2,
+      "Categoria": "Desconto-Holerite-VT",
+      "Form": "opcional",
+      "Opcoes-Calculo-2": "MULTIPLICA"
+    },
+    {
+      "View": 2,
+      "Categoria": "Desconto-Holerite-Coparticipacao",
+      "Form": "oculta",
+      "Opcoes-Calculo-2": "PERCENTUAL"
+    },
+    {
+      "View": 2,
+      "Categoria": "Desconto-Holerite-Plano-Odonto",
+      "Form": "opcional",
+      "Opcoes-Calculo-2": "FIXO"
+    },
+    {
+      "View": 2,
+      "Categoria": "Desconto-Holerite-Seguro-de-Vida",
+      "Form": "opcional",
+      "Opcoes-Calculo-2": "FIXO"
+    },
+    {
+      "View": 2,
+      "Categoria": "Desconto-Holerite-Previdencia-Privada",
+      "Form": "opcional",
+      "Opcoes-Calculo-2": "FIXO"
+    },
+    {
+      "View": 3,
+      "Categoria": "Desconto-Individual-Dizimo",
+      "Form": "opcional",
+      "Opcoes-Calculo-2": "FIXO | PERCENTUAL"
+    },
+    {
+      "View": 3,
+      "Categoria": "Desconto-Individual",
+      "Form": "opcional",
+      "Opcoes-Calculo-2": "MULTIPLICA | DIVISOR"
+    },
+    {
+      "View": 4,
+      "Categoria": "Desconto-Casa",
+      "Form": "opcional",
+      "Opcoes-Calculo-2": "MULTIPLICA | DIVISOR"
+    }
+  ],
+  "Soma": [
+    {
+      "Titulo": "Custo trabalhista",
+      "Responsavel": "individual",
+      "Escopo": "Patronal-* + Provento-*"
+    },
+    {
+      "Titulo": "Salário bruto",
+      "Responsavel": "individual",
+      "Escopo": "Provento-*"
+    },
+    {
+      "Titulo": "Salário líquido",
+      "Responsavel": "individual",
+      "Escopo": "Provento-* + Desconto-Holerite-*"
+    },
+    {
+      "Titulo": "Saldo livre",
+      "Responsavel": "individual",
+      "Escopo": "Provento-* + Desconto-Holerite-* + Desconto-Individual*"
+    },
+    {
+      "Titulo": "Saldo livre",
+      "Responsavel": "compartilhado",
+      "Escopo": "Saldo livre individual*"
+    },
+    {
+      "Titulo": "Sobra",
+      "Responsavel": "compartilhado",
+      "Escopo": "Saldo livre compartilhado + Desconto-Casa"
+    }
+  ],
+  "Coparticipacao": [],
+  "Calendario-Excecoes": [
+    {
+      "Responsavel": "João Vitor",
+      "Data": "2026-12-25",
+      "Tipo-Dia": "FOLGA",
+      "Rotulo": "Natal",
+      "Adicional-HE": 0,
+      "Conta-VR": "N",
+      "Conta-VT": "N",
+      "Hora-Inicio": null,
+      "Hora-Fim": null
+    },
+    {
+      "Responsavel": "João Vitor",
+      "Data": "2026-12-06",
+      "Tipo-Dia": "PLANTAO",
+      "Rotulo": "Hora extra",
+      "Adicional-HE": 1,
+      "Conta-VR": "N",
+      "Conta-VT": "N",
+      "Hora-Inicio": null,
+      "Hora-Fim": null
+    },
+    {
+      "Responsavel": "João Vitor",
+      "Data": "2026-12-26",
+      "Tipo-Dia": "PLANTAO",
+      "Rotulo": "Hora extra",
+      "Adicional-HE": 1,
+      "Conta-VR": "N",
+      "Conta-VT": "N",
+      "Hora-Inicio": null,
+      "Hora-Fim": null
+    },
+    {
+      "Responsavel": "João Vitor",
+      "Data": "2026-12-31",
+      "Tipo-Dia": "FOLGA",
+      "Rotulo": "Natal",
+      "Adicional-HE": 0,
+      "Conta-VR": "N",
+      "Conta-VT": "N",
+      "Hora-Inicio": null,
+      "Hora-Fim": null
+    },
+    {
+      "Responsavel": "João Vitor",
+      "Data": "2027-01-01",
+      "Tipo-Dia": "FOLGA",
+      "Rotulo": "Natal",
+      "Adicional-HE": 0,
+      "Conta-VR": "N",
+      "Conta-VT": "N",
+      "Hora-Inicio": null,
+      "Hora-Fim": null
+    },
+    {
+      "Responsavel": "João Vitor",
+      "Data": "2027-01-02",
+      "Tipo-Dia": "FOLGA",
+      "Rotulo": "Natal",
+      "Adicional-HE": 0,
+      "Conta-VR": "N",
+      "Conta-VT": "N",
+      "Hora-Inicio": null,
+      "Hora-Fim": null
+    },
+    {
+      "Responsavel": "João Vitor",
+      "Data": "2027-01-03",
+      "Tipo-Dia": "FOLGA",
+      "Rotulo": "Natal",
+      "Adicional-HE": 0,
+      "Conta-VR": "N",
+      "Conta-VT": "N",
+      "Hora-Inicio": null,
+      "Hora-Fim": null
+    }
+  ],
+  "Config-Form-Calendario-Excecoes": [
+    {
+      "Dia-da-semana": null,
+      "Tipo-Dia": "FOLGA",
+      "Adicional-HE": null,
+      "Conta-VR": "N",
+      "Conta-VT": "N",
+      "Hora-Inicio": null,
+      "Hora-Fim": null
+    },
+    {
+      "Dia-da-semana": "Sabado",
+      "Tipo-Dia": "PLANTAO",
+      "Adicional-HE": 1.0,
+      "Conta-VR": "N",
+      "Conta-VT": "N",
+      "Hora-Inicio": "7h00",
+      "Hora-Fim": "14h00"
+    },
+    {
+      "Dia-da-semana": "Domingo",
+      "Tipo-Dia": "PLANTAO",
+      "Adicional-HE": 1.0,
+      "Conta-VR": "N",
+      "Conta-VT": "N",
+      "Hora-Inicio": "8h00",
+      "Hora-Fim": "12h00"
+    }
+  ],
+  "Legendas": [
+    {
+      "Aba": "Calendario-Excecoes",
+      "Coluna": "Tipo-Dia",
+      "Variável": "PLANTAO",
+      "Razão": "Trabalho hora extra no fim de semana e feriado"
+    },
+    {
+      "Aba": "Calendario-Excecoes",
+      "Coluna": "Tipo-Dia",
+      "Variável": "FOLGA",
+      "Razão": "Folga abonada, atestado"
+    },
+    {
+      "Aba": "Database-Finance",
+      "Coluna": "Tipo-Calculo",
+      "Variável": "FIXO",
+      "Razão": "É um valor fixado apenas"
+    },
+    {
+      "Aba": "Database-Finance",
+      "Coluna": "Tipo-Calculo",
+      "Variável": "PERCENTUAL",
+      "Razão": "É a porcentagem do valor da coluna \"Valor-Base\""
+    },
+    {
+      "Aba": "Database-Finance",
+      "Coluna": "Tipo-Calculo",
+      "Variável": "DIVISOR",
+      "Razão": "É o valor da coluna \"Base-Referencia\" dividido pela coluna \"Valor-Base\""
+    },
+    {
+      "Aba": "Database-Finance",
+      "Coluna": "Tipo-Calculo",
+      "Variável": "DIAS-UTEIS-VR",
+      "Razão": "É o valor da coluna Valor-Base multiplicado pelos dias úteis do mês"
+    },
+    {
+      "Aba": "Database-Finance",
+      "Coluna": "Tipo-Calculo",
+      "Variável": "DIAS-UTEIS-VT",
+      "Razão": "É o valor da coluna Valor-Base multiplicado pelos dias úteis e no fim somado pelo Desconto-VT"
+    },
+    {
+      "Aba": "Database-Finance",
+      "Coluna": "Tipo-Calculo",
+      "Variável": "FAIXAS-INSS",
+      "Razão": "É o valor obtido após o cálculo com base no valor da coluna \"Base-Referencia\""
+    },
+    {
+      "Aba": "Database-Finance",
+      "Coluna": "Grupo-Form",
+      "Variável": "GRUPO-SALARIO",
+      "Razão": "Ele pega dois campos de preenchimento obrigatórios para tornar um ou outro obrigatório"
+    },
+    {
+      "Aba": "Database-Finance",
+      "Coluna": "Tipo-Calculo",
+      "Variável": "MULTIPLICA",
+      "Razão": "É o valor da coluna \"Base-Referencia\" multiplicado pela coluna \"Valor-Base\""
+    },
+    {
+      "Aba": "Database-Finance",
+      "Coluna": "Itens-Codigo",
+      "Variável": "Patronal-VT",
+      "Razão": "Colocar um aviso: \"Multiplica o valor unitario por quantas vezes utiliza por dia\""
+    },
+    {
+      "Aba": "Database-Finance",
+      "Coluna": "Itens-Codigo",
+      "Variável": "Patronal-VR",
+      "Razão": "Colocar um aviso: \"Multiplica o valor do salário hora X a quantidade de horas trabalhadas no contrato\""
+    },
+    {
+      "Aba": "Database-Finance",
+      "Coluna": "Itens-Codigo",
+      "Variável": "Provento-PLR",
+      "Razão": "Colocar um aviso: \"Dividir o valor da PLR por 12 meses te ajuda a estimar quanto você tem disponível por mês\""
+    },
+    {
+      "Aba": "Config-Form",
+      "Coluna": "Form",
+      "Variável": "oculta",
+      "Razão": "Significa que essa variável não vai aparecer no form do frontend"
+    },
+    {
+      "Aba": "Config-Form",
+      "Coluna": "Form",
+      "Variável": "requerido",
+      "Razão": "Significa que esse campo vai ser de preenchimento obrigatorio no formulario do front end"
+    },
+    {
+      "Aba": "Config-Form",
+      "Coluna": "Form",
+      "Variável": "opcional",
+      "Razão": "Significa que esse campo vai ser de preenchimento opcional no formulario do frontend"
+    },
+    {
+      "Aba": "Config-Form",
+      "Coluna": "View",
+      "Variável": "number",
+      "Razão": "Ele mostra as ordens que os campos que não são ocultos devem aparecer no formulario, os que sao opcionais somente devem aparecer se a pessoa abrir a lista e selecionar eles"
+    },
+    {
+      "Aba": "Calendario-Excecoes",
+      "Coluna": "Tipo-Dia",
+      "Variável": "PLANTAO",
+      "Razão": "Se for mais de 6h, então desconta uma hora de almoço desse período. O horário pode ser editável"
+    },
+    {
+      "Aba": "Config-Form-Calendario-Excecoes",
+      "Coluna": null,
+      "Variável": null,
+      "Razão": "Os campos com \"N/A\" não aparecerão se a opção do form do calendario for escolhida"
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador Financeiro — Google Sheets + GitHub Pages</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-content">
+      <div>
+        <h1>Simulador Financeiro</h1>
+        <p class="subtitle">Configurado via Google Sheets · Back-end Google Apps Script · Front-end GitHub Pages</p>
+      </div>
+      <div class="api-bar">
+        <input id="apiUrlInput" type="url" placeholder="URL do Web App do Apps Script (opcional)" />
+        <button id="btnConectarApi" type="button" class="btn btn-secondary">Conectar Planilha</button>
+        <button id="btnUsarSeed" type="button" class="btn btn-ghost">Usar Dados Locais</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <section class="panel controls-panel">
+      <h2>Parâmetros e Simulação</h2>
+      <div class="controls-row">
+        <label>
+          Responsável
+          <select id="responsavelSelect"></select>
+        </label>
+        <label>
+          Dias úteis no mês
+          <input id="diasUteisInput" type="number" min="1" max="31" value="22" />
+        </label>
+        <label>
+          Meses de projeção
+          <input id="mesesProjecaoInput" type="number" min="1" max="120" value="12" />
+        </label>
+      </div>
+
+      <div class="simulador-meta">
+        <label>
+          Meta / Objetivo (R$)
+          <input id="metaValorInput" type="number" step="50" min="0" placeholder="Ex.: 15000" />
+        </label>
+        <div id="resultadoMetaBox" class="meta-box">
+          Informe uma meta para estimar em quantos meses você atinge com a sobra compartilhada.
+        </div>
+      </div>
+
+      <div id="statusBanner" class="status-banner">Carregando dados locais (seed.json)...</div>
+    </section>
+
+    <section class="panel form-panel">
+      <div class="panel-header">
+        <h2>Formulário Dinâmico (Config-Form)</h2>
+        <span id="responsavelBadge" class="badge">João Vitor</span>
+      </div>
+      <form id="dynamicForm" class="dynamic-form"></form>
+    </section>
+
+    <section class="panel results-panel">
+      <h2>Totais Individuais e Compartilhados</h2>
+      <div id="totaisContainer" class="cards-grid"></div>
+
+      <h3>Detalhamento de Itens do Responsável</h3>
+      <div class="table-wrap">
+        <table id="itensTabela">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Categoria</th>
+              <th>Descrição</th>
+              <th>Valor Calculado</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel extras-panel">
+      <h2>Calendário de Exceções e Coparticipação</h2>
+
+      <div class="extras-grid">
+        <div>
+          <h3>Nova Exceção de Calendário</h3>
+          <form id="calendarioForm" class="sub-form"></form>
+          <div id="calendarioLista" class="lista-compacta"></div>
+        </div>
+
+        <div>
+          <h3>Nova Coparticipação</h3>
+          <form id="coparticipacaoForm" class="sub-form">
+            <label>Data <input type="date" name="Data" required /></label>
+            <label>Valor Total Consulta (R$) <input type="number" step="0.01" name="Valor-Total-Consulta" required /></label>
+            <label>Percentual Coparticipação (%) <input type="number" step="0.1" name="Percentual-Coparticipacao" value="30" required /></label>
+            <label>Observação <input type="text" name="Observacao" placeholder="Ex.: Consulta médica" /></label>
+            <button type="submit" class="btn btn-primary">Adicionar Coparticipação</button>
+          </form>
+          <div id="coparticipacaoLista" class="lista-compacta"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/formBuilder.js"></script>
+  <script src="js/simulator.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
